@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "host-release",
+      "binaryDir": "${sourceDir}/build-host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "host-asan",
+      "binaryDir": "${sourceDir}/build-asan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer"
+      }
+    },
+    {
+      "name": "qnx-x86_64",
+      "binaryDir": "${sourceDir}/build-qnx",
+      "toolchainFile": "${sourceDir}/cmake/qnx-toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "QNX_ARCH": "x86_64"
+      }
+    },
+    {
+      "name": "qnx-aarch64le",
+      "binaryDir": "${sourceDir}/build-qnx-arm64",
+      "toolchainFile": "${sourceDir}/cmake/qnx-toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "QNX_ARCH": "aarch64le"
+      }
+    }
+  ]
+}

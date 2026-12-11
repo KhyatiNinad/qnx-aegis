@@ -1,0 +1,15 @@
+{
+  "domain_id": 3,
+  "name": "medical_interlock",
+  "max_vel_mps": 0.25,
+  "max_decel_mps2": 2.0,
+  "reaction_time_s": 0.02,
+  "min_sep_margin_m": 0.15,
+  "estop_radius_m": 0.10,
+  "cross_modal_dist_m": 1.0,
+  "max_vlm_staleness_ms": 4000,
+  "quarantine_ticks": 500,
+  "max_dose_mg_per_kg": 0.01,
+  "critical_hr_high_bpm": 160.0,
+  "critical_spo2_low_pct": 88.0
+}

@@ -1,68 +1,29 @@
-# Prerequisites
-*.d
-
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
 # Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
+build/
+build-host/
+build-qnx/
+build-asan/
+*.o
+*.a
+*.so
+*.exe
 
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
+# Node / Vite UI
+ui/node_modules/
+ui/dist/
+ui/.vite/
 
-# Temporary files
-*.tmp
-*.log
-*.bak
-*.swp
+# Python
+__pycache__/
+*.pyc
+.venv/
 
-# vcpkg
-vcpkg_installed/
+# Models & large trace artifacts (never commit weights)
+models/*.gguf
+models/*.onnx
+*.aegis
 
-# debug information files
-*.dwo
-
-# test output & cache
-Testing/
-.cache/
+# IDE / OS
+.DS_Store
+Thumbs.db
+.vscode/

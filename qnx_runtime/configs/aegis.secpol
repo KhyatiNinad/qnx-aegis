@@ -1,0 +1,21 @@
+# QNX-Aegis Least-Privilege Security Policy (procmgr_ability)
+# QNX is a descriptor only. Not affiliated with BlackBerry/QNX.
+
+# Tier 0: /dev/aegis_gate (Hard RT safety arbiter)
+# Retains memory lock (mlockall), real-time scheduling, and path attach;
+# drops unneeded filesystem/network admin abilities.
+[type=aegis_gate]
+allow_ability PROCMGR_AID_MEM_LOCK
+allow_ability PROCMGR_AID_PRIORITY
+allow_ability PROCMGR_AID_PATHSPACE
+allow_ability PROCMGR_AID_PUBLIC_CHANNEL
+
+# Tier 2: vlm_advisor (Untrusted AI process)
+# Explicitly denied priority elevation, CPU-pinning changes, and raw I/O.
+[type=vlm_advisor]
+deny_ability PROCMGR_AID_PRIORITY
+deny_ability PROCMGR_AID_MEM_LOCK
+deny_ability PROCMGR_AID_PATHSPACE
+deny_ability PROCMGR_AID_IO
+deny_ability PROCMGR_AID_SETUID
+deny_ability PROCMGR_AID_SETGID

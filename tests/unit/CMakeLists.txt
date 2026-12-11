@@ -1,0 +1,3 @@
+add_executable(test_aegis_core test_aegis_core.c)
+target_link_libraries(test_aegis_core PRIVATE aegis_core)
+add_test(NAME test_aegis_core COMMAND test_aegis_core)

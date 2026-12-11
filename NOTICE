@@ -1,0 +1,51 @@
+QNX-Aegis (qnx-aegis)
+Copyright 2026 QNX Harness Adapter Contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+See LICENSE for the full license text.
+
+---
+
+Third-party and sibling components:
+
+1. qnx-vlm-pipeline
+   Source:  https://github.com/KhyatiNinad/qnx-vlm-pipeline
+   Licence: Apache License 2.0
+   Used by: Tier 2 VLM Advisor (FrameQueue, VlmPipeline, vlm_ipc.h) via git submodule deps/qnx-vlm-pipeline.
+
+2. qnx-agent-runtime
+   Source:  https://github.com/KhyatiNinad/qnx-agent-runtime
+   Licence: Apache License 2.0
+   Used by: Tier 0 actuation bounds & safe-stop (actuard Checker/ModeMachine, ApprovalVerifier, AuditLogger) via git submodule deps/qnx-agent-runtime.
+
+3. qnx-decision-inference
+   Source:  https://github.com/KhyatiNinad/qnx-decision-inference
+   Licence: Apache License 2.0
+   Used by: Tier 0/1 calibrated risk scoring & /v1/systemone typed triage (libladecide + ort_c_worker) via git submodule deps/qnx-decision-inference.
+
+4. llama.cpp (QNX Official APK 0.0.9006-r1)
+   Source:  https://github.com/ggml-org/llama.cpp
+   Licence: MIT License
+   Used by: Out-of-process multimodal VLM inference (llama-server --mmproj) on QNX OS 8.0; not compiled from source.
+
+5. ONNX Runtime 1.24.4 (QNX Official APK 1.24.4-r0)
+   Source:  https://github.com/microsoft/onnxruntime
+   Licence: MIT License
+   Used by: Consumed via libladecide/ort_c_worker pure-C ABI bridge; not compiled from source.
+
+6. jsmn (Minimal C JSON tokenizer)
+   Source:  https://github.com/zserge/jsmn
+   Licence: MIT License
+   Used by: Zero-allocation JSON schema validation in Tier 0 aegis_gate.
+
+7. Three.js / React Three Fiber
+   Source:  https://github.com/pmndrs/react-three-fiber
+   Licence: MIT License
+   Used by: Host 3D Cobot & QNX-Aegis Forensic Console (ui/).
+
+QNX is a descriptive term only. Not affiliated with, sponsored by, or endorsed by
+BlackBerry Limited or QNX Software Systems.
+
+TIMING NOTE: All benchmark figures were obtained on QEMU x86_64 emulation.
+They are relative measurements only and are not hardware-grade timing claims.
