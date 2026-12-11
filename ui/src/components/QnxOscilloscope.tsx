@@ -13,15 +13,25 @@ export function QnxOscilloscope({ history }: { history: LiveTickFrame[] }) {
     .join(' ');
 
   return (
-    <div style={{ padding: 12, borderRadius: 10, background: '#0f172a', border: '1px solid #1e293b' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
+    <div
+      style={{
+        padding: 12,
+        borderRadius: 12,
+        background: 'rgba(17, 24, 39, 0.78)',
+        backdropFilter: 'blur(16px)',
+        border: '1px solid rgba(255, 255, 255, 0.10)',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 8 }}>
         <strong>QNX Real-Time Oscilloscope (/dev/aegis_gate)</strong>
-        <span style={{ color: '#38bdf8' }}>1000 µs Hard Deadline (Grade C)</span>
+        <span style={{ color: '#fbbf24', fontFamily: 'Cascadia Mono, Consolas, monospace' }}>
+          1000 µs Deadline (Grade C)
+        </span>
       </div>
-      <svg viewBox="0 0 320 80" style={{ width: '100%', height: 80, background: '#020617', borderRadius: 6 }}>
-        <line x1="0" y1="8" x2="320" y2="8" stroke="#ef4444" strokeDasharray="4 4" strokeWidth="1" />
+      <svg viewBox="0 0 320 80" style={{ width: '100%', height: 84, background: '#070b12', borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+        <line x1="0" y1="8" x2="320" y2="8" stroke="#ef4444" strokeDasharray="4 4" strokeWidth="1.2" />
         {recent.length > 1 && (
-          <polyline fill="none" stroke="#22c55e" strokeWidth="2" points={points} />
+          <polyline fill="none" stroke="#10b981" strokeWidth="2.2" points={points} />
         )}
       </svg>
     </div>

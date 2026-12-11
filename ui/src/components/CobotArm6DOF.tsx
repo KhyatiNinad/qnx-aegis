@@ -6,9 +6,15 @@ interface CobotArmProps {
   joints: [number, number, number, number, number, number];
   isGhost?: boolean;
   color?: string;
+  wristColor?: string;
 }
 
-export function CobotArm6DOF({ joints, isGhost = false, color = '#94a3b8' }: CobotArmProps) {
+export function CobotArm6DOF({
+  joints,
+  isGhost = false,
+  color = '#94a3b8',
+  wristColor = '#22d3ee',
+}: CobotArmProps) {
   const j1Ref = useRef<THREE.Group>(null);
   const j2Ref = useRef<THREE.Group>(null);
   const j3Ref = useRef<THREE.Group>(null);
@@ -20,8 +26,8 @@ export function CobotArm6DOF({ joints, isGhost = false, color = '#94a3b8' }: Cob
   });
 
   const matProps = isGhost
-    ? { color, transparent: true, opacity: 0.38, wireframe: false, depthWrite: false }
-    : { color, metalness: 0.65, roughness: 0.28 };
+    ? { color, transparent: true, opacity: 0.44, wireframe: false, depthWrite: false }
+    : { color, metalness: 0.68, roughness: 0.26 };
 
   return (
     <group position={[0, 0, 0]}>
@@ -48,10 +54,16 @@ export function CobotArm6DOF({ joints, isGhost = false, color = '#94a3b8' }: Cob
               <boxGeometry args={[0.7, 0.1, 0.1]} />
               <meshStandardMaterial {...matProps} />
             </mesh>
-            {/* Wrist + Gripper */}
+            {/* Wrist LED + Gripper */}
             <mesh position={[0.72, -0.06, 0]}>
-              <cylinderGeometry args={[0.06, 0.06, 0.14, 16]} />
-              <meshStandardMaterial color={isGhost ? color : '#38bdf8'} transparent={isGhost} opacity={isGhost ? 0.5 : 1} />
+              <cylinderGeometry args={[0.065, 0.065, 0.14, 16]} />
+              <meshStandardMaterial
+                color={isGhost ? color : wristColor}
+                emissive={isGhost ? color : wristColor}
+                emissiveIntensity={isGhost ? 0.35 : 0.65}
+                transparent={isGhost}
+                opacity={isGhost ? 0.55 : 1}
+              />
             </mesh>
           </group>
         </group>

@@ -39,9 +39,9 @@ if [ -x "$BIN_DIR/sys1_reflex" ]; then
     on -C "$RT_SYS1_CPU" -p 40f "$BIN_DIR/sys1_reflex" &
 fi
 
-# Tier 2: Untrusted VLM Advisor (pinned to AI cores, SCHED_RR prio 10)
+# Tier 2: Untrusted VLM Advisor (self-pins to AI cores 2..N-1 via aegis_pin_ai_cores(), SCHED_RR prio 10)
 if [ -x "$BIN_DIR/vlm_advisor" ]; then
-    on -R "$AI_MASK" -p 10r "$BIN_DIR/vlm_advisor" --server http://127.0.0.1:8080 &
+    on -p 10r "$BIN_DIR/vlm_advisor" --server http://127.0.0.1:8080 &
 fi
 
 echo "[init_aegis_rt] QNX-Aegis services launched. Verify with: pidin -F \"%a %b %N %p %r\""

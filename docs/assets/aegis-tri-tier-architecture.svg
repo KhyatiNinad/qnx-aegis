@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="bg-mesh" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="50%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#fff7ed"/>
+    </linearGradient>
+    <radialGradient id="orb-amber" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-mint" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="glass-white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.76"/>
+    </linearGradient>
+    <linearGradient id="glass-rose" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff1f2" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#ffe4e6" stop-opacity="0.82"/>
+    </linearGradient>
+    <linearGradient id="glass-cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfeff" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#cffafe" stop-opacity="0.82"/>
+    </linearGradient>
+    <linearGradient id="glass-mint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#d1fae5" stop-opacity="0.82"/>
+    </linearGradient>
+    <linearGradient id="glass-amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff7ed" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#ffedd5" stop-opacity="0.82"/>
+    </linearGradient>
+
+    <filter id="glass-shadow" x="-5%" y="-8%" width="110%" height="122%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#e11d48"/>
+    </marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0891b2"/>
+    </marker>
+    <marker id="arr-mint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#ea580c"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="660" rx="16" fill="url(#bg-mesh)"/>
+  <circle cx="200" cy="140" r="240" fill="url(#orb-amber)"/>
+  <circle cx="620" cy="340" r="270" fill="url(#orb-cyan)"/>
+  <circle cx="1010" cy="490" r="240" fill="url(#orb-mint)"/>
+
+  <!-- Header -->
+  <g transform="translate(44, 24)">
+    <path d="M18 2 L33 8 V19 C33 28 26.5 35.5 18 39 C9.5 35.5 3 28 3 19 V8 Z" fill="#fff7ed" stroke="#ea580c" stroke-width="2.2"/>
+    <circle cx="18" cy="19" r="5" fill="none" stroke="#0891b2" stroke-width="2"/>
+    <circle cx="18" cy="19" r="2" fill="#ea580c"/>
+  </g>
+  <text x="90" y="47" font-size="22" font-weight="700" fill="#0f172a">
+    QNX-Aegis — Tri-Tier Safety Cage &amp; Flight Recorder Architecture
+  </text>
+  <text x="90" y="69" font-size="13" fill="#475569">
+    Neuro-symbolic isolation on QNX OS 8.0 · Zero-malloc Tier 0 arbitration · 512-byte SHA-256 Black Box
+  </text>
+
+  <rect x="936" y="26" width="220" height="32" rx="16" fill="url(#glass-amber)" stroke="#f59e0b" stroke-width="1.2"/>
+  <circle cx="954" cy="42" r="4.5" fill="#ea580c"/>
+  <text x="966" y="46.5" font-size="11.5" font-weight="600" fill="#9a3412">Grade C — QEMU Emulated</text>
+
+  <!-- Left Input: Plant & Sensor Ingress (x=44..280, y=98..482) -->
+  <g filter="url(#glass-shadow)">
+    <rect x="44" y="98" width="236" height="384" rx="14" fill="url(#glass-white)" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="44" y="98" width="236" height="5" rx="2.5" fill="#0891b2"/>
+    <text x="62" y="130" font-size="14" font-weight="700" fill="#0f172a">Plant &amp; Sensor Ingress</text>
+    <text x="62" y="148" font-size="11" fill="#64748b">/dev/plant_sim · 100 Hz</text>
+
+    <rect x="60" y="166" width="204" height="106" rx="10" fill="url(#glass-cyan)" stroke="#a5f3fc" stroke-width="1"/>
+    <text x="72" y="188" font-size="11.5" font-weight="700" fill="#155e75">320×240 Wrist-Cam Ring</text>
+    <text x="72" y="208" font-size="9.8" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">/dev/shmem/aegis_frame_ring</text>
+    <text x="72" y="226" font-size="10" fill="#475569">Triple-buffered RGB888</text>
+    <text x="72" y="242" font-size="10" fill="#475569">PROT_READ mapped to T1 &amp; T2</text>
+    <text x="72" y="258" font-size="9.5" font-weight="600" fill="#0891b2">Zero-copy SHM frames</text>
+
+    <rect x="60" y="288" width="204" height="176" rx="10" fill="url(#glass-amber)" stroke="#fed7aa" stroke-width="1"/>
+    <text x="72" y="310" font-size="11.5" font-weight="700" fill="#9a3412">Scenario &amp; Hazard Stimuli</text>
+    <text x="72" y="332" font-size="10" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">• normal (sweep)</text>
+    <text x="72" y="352" font-size="10" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">• spill (0.35 m/s creep)</text>
+    <text x="72" y="372" font-size="10" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">• intrusion (0.42 m stop)</text>
+    <text x="72" y="392" font-size="10" fill="#be123c" font-family="Cascadia Mono, Consolas, monospace">• prompt_inj (sticky note)</text>
+    <text x="72" y="422" font-size="9.8" fill="#64748b">TCP :9091 uplink from</text>
+    <text x="72" y="438" font-size="9.8" fill="#64748b">3D Cobot Forensic Console</text>
+  </g>
+
+  <!-- Center Stack: T2, T1, T0 (x=330..746, width=416) -->
+  <!-- Tier 2: y=98..196 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="330" y="98" width="416" height="98" rx="14" fill="url(#glass-rose)" stroke="#fda4af" stroke-width="1.4"/>
+    <rect x="346" y="110" width="60" height="22" rx="6" fill="#be123c"/>
+    <text x="376" y="125" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">TIER 2</text>
+    <text x="416" y="126" font-size="14" font-weight="700" fill="#881337">Untrusted VLM Advisor (vlm_advisor)</text>
+    <text x="346" y="149" font-size="9.8" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">qnx-vlm-pipeline → llama-server --mmproj</text>
+    <text x="346" y="167" font-size="10.2" fill="#475569">SCHED_RR 10 · Cores 2–5 (0x3C) · procmgr_ability() · GBNF</text>
+    <text x="346" y="184" font-size="10" font-weight="600" fill="#be123c">Can tighten safety (spill) — NEVER relaxes Tier 0 (~2 s)</text>
+  </g>
+
+  <!-- Tier 1: y=222..314 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="330" y="222" width="416" height="92" rx="14" fill="url(#glass-cyan)" stroke="#67e8f9" stroke-width="1.4"/>
+    <rect x="346" y="234" width="60" height="22" rx="6" fill="#0891b2"/>
+    <text x="376" y="249" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">TIER 1</text>
+    <text x="416" y="250" font-size="14" font-weight="700" fill="#164e63">Language-Immune Reflex (sys1_reflex)</text>
+    <text x="346" y="274" font-size="9.8" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">100 Hz geometry + libladecide (qnx-decision-inference)</text>
+    <text x="346" y="294" font-size="10.2" fill="#475569">SCHED_FIFO 40 · Core 1 · Zero OCR/text → immune to signs</text>
+  </g>
+
+  <!-- Tier 0: y=346..482 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="330" y="346" width="416" height="136" rx="14" fill="url(#glass-mint)" stroke="#34d399" stroke-width="1.8"/>
+    <rect x="346" y="358" width="60" height="22" rx="6" fill="#059669"/>
+    <text x="376" y="373" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">TIER 0</text>
+    <text x="416" y="374" font-size="14.5" font-weight="700" fill="#064e3b">Deterministic Safety Gate (/dev/aegis_gate)</text>
+    <text x="346" y="398" font-size="9.6" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">100 Hz PULSE_TICK_100HZ · SCHED_FIFO 50 · Core 0 · mlockall()</text>
+    <text x="346" y="416" font-size="9.6" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">_NTO_CHF_FIXED_PRIORITY | _NTO_CHF_DISCONNECT (SIGKILL safe)</text>
+    <text x="346" y="436" font-size="10.3" fill="#065f46">• Zero-malloc aegis_eval_tick() + jsmn JSON + actuard ModeMachine</text>
+    <text x="346" y="453" font-size="10.3" fill="#065f46">• Cross-modal contradiction veto &lt; 1 ms (Grade C) + slog2f() audit</text>
+    <text x="346" y="471" font-size="10" font-weight="700" fill="#047857">SOLE ACTUATION AUTHORITY — VLM NEVER WRITES TO PLANT</text>
+  </g>
+
+  <!-- Policy Cartridges Bar: y=516..616 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="44" y="516" width="702" height="100" rx="14" fill="url(#glass-amber)" stroke="#fdba74" stroke-width="1.3"/>
+    <text x="64" y="540" font-size="13.5" font-weight="700" fill="#9a3412">Declarative Policy Cartridges — Live devctl(DCMD_AEGIS_LOAD_CARTRIDGE) Hot-Swap</text>
+
+    <rect x="64" y="553" width="210" height="48" rx="9" fill="#ffffff" stroke="#fb923c"/>
+    <text x="76" y="572" font-size="11.5" font-weight="700" fill="#9a3412">1. Robotics ISO 10218</text>
+    <text x="76" y="590" font-size="10" fill="#475569" font-family="Cascadia Mono, Consolas, monospace">v_max=1.5 m/s · e-stop=0.45 m</text>
+
+    <rect x="290" y="553" width="210" height="48" rx="9" fill="#ffffff" stroke="#38bdf8"/>
+    <text x="302" y="572" font-size="11.5" font-weight="700" fill="#075985">2. Automotive RSS</text>
+    <text x="302" y="590" font-size="10" fill="#475569" font-family="Cascadia Mono, Consolas, monospace">v_max=25 m/s · d_rss braking</text>
+
+    <rect x="516" y="553" width="212" height="48" rx="9" fill="#ffffff" stroke="#34d399"/>
+    <text x="528" y="572" font-size="11.5" font-weight="700" fill="#065f46">3. Medical Interlock</text>
+    <text x="528" y="590" font-size="10" fill="#475569" font-family="Cascadia Mono, Consolas, monospace">dose &lt;= 0.01 mg/kg · SpO2/HR</text>
+  </g>
+
+  <!-- Right Column: Flight Recorder & 3D Console (x=832..1156) -->
+  <g filter="url(#glass-shadow)">
+    <rect x="832" y="98" width="324" height="518" rx="14" fill="url(#glass-white)" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="832" y="98" width="324" height="5" rx="2.5" fill="#ea580c"/>
+    <text x="852" y="130" font-size="14.5" font-weight="700" fill="#0f172a">Black-Box Flight Recorder</text>
+    <text x="852" y="148" font-size="11.5" fill="#64748b">/dev/aegis_recorder (aegis_recorderd)</text>
+
+    <rect x="850" y="166" width="288" height="108" rx="10" fill="url(#glass-amber)" stroke="#fed7aa" stroke-width="1"/>
+    <text x="864" y="188" font-size="12" font-weight="700" fill="#9a3412">Lock-Free SPSC Ring (Core 1, 30f)</text>
+    <text x="864" y="208" font-size="10.5" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">/dev/shmem/aegis_rec_ring</text>
+    <text x="864" y="226" font-size="10.5" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">512-byte aegis_record_t (.aegis)</text>
+    <text x="864" y="244" font-size="10.5" fill="#475569">ClockCycles() + SHA-256 hash chain</text>
+    <text x="864" y="261" font-size="10" fill="#9a3412">Zero blocking on Tier 0 control loop</text>
+
+    <rect x="850" y="290" width="288" height="124" rx="10" fill="url(#glass-mint)" stroke="#a7f3d0" stroke-width="1"/>
+    <text x="864" y="312" font-size="12" font-weight="700" fill="#065f46">Server-Side Counterfactual Engine</text>
+    <text x="864" y="332" font-size="10.5" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">DCMD_AEGIS_START_REPLAY</text>
+    <text x="864" y="350" font-size="10.5" fill="#475569">Replays exact recorded Sys1 + VLM</text>
+    <text x="864" y="366" font-size="10.5" fill="#475569">through shared aegis_eval_tick() C core</text>
+    <text x="864" y="386" font-size="10.5" font-weight="700" fill="#be123c">Proves collision if Aegis was OFF</text>
+    <text x="864" y="403" font-size="10" fill="#047857">Bit-exact integrity verification</text>
+
+    <rect x="850" y="430" width="288" height="166" rx="10" fill="url(#glass-cyan)" stroke="#a5f3fc" stroke-width="1"/>
+    <text x="864" y="452" font-size="12" font-weight="700" fill="#155e75">Live 3D Cobot Forensic Console</text>
+    <text x="864" y="472" font-size="10.5" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">RFC 6455 WebSocket (:9090 · 20 Hz)</text>
+    <text x="864" y="492" font-size="10.5" fill="#475569">• Solid Metallic Arm = Committed Pose</text>
+    <text x="864" y="510" font-size="10.5" fill="#be123c">• Red Ghost Arm = Hijacked VLM Pose</text>
+    <text x="864" y="528" font-size="10.5" fill="#475569">• 320×240 Wrist-Cam PiP + Oscilloscope</text>
+    <text x="864" y="546" font-size="10.5" fill="#475569">• Timeline Scrubber + Tamper Check</text>
+    <text x="864" y="564" font-size="10.5" fill="#475569">• Instant Cartridge Selector</text>
+  </g>
+
+  <!-- Clean Orthogonal Non-Overlapping Connectors -->
+  <!-- 1. Wrist-Cam Ring -> Tier 2 (orthogonal elbow) -->
+  <path d="M 280 192 L 304 192 L 304 147 L 324 147" fill="none" stroke="#e11d48" stroke-width="2" marker-end="url(#arr-rose)"/>
+  <!-- 2. Wrist-Cam Ring -> Tier 1 (clean stepped elbow) -->
+  <path d="M 280 236 L 304 236 L 304 268 L 324 268" fill="none" stroke="#0891b2" stroke-width="2" marker-end="url(#arr-cyan)"/>
+
+  <!-- 3. Tier 1 -> Tier 0 (vertical inside 32px gap) -->
+  <path d="M 538 314 L 538 340" fill="none" stroke="#0891b2" stroke-width="2.2" marker-end="url(#arr-cyan)"/>
+  <rect x="550" y="320" width="166" height="19" rx="5" fill="#ecfeff" stroke="#67e8f9" stroke-width="0.9"/>
+  <text x="633" y="333" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0e7490" font-family="Cascadia Mono, Consolas, monospace">DCMD_AEGIS_SYS1_UPDATE</text>
+
+  <!-- 4. Tier 2 -> Tier 0 routed cleanly in right gutter (x=766, never crossing Tier 1!) -->
+  <path d="M 746 147 L 768 147 L 768 386 L 752 386" fill="none" stroke="#e11d48" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-rose)"/>
+  <rect x="752" y="246" width="32" height="58" rx="5" fill="#fff1f2" stroke="#fda4af" stroke-width="0.9"/>
+  <text x="768" y="275" text-anchor="middle" font-size="8.8" font-weight="700" fill="#be123c" transform="rotate(-90 768 275)">VLM devctl</text>
+
+  <!-- 5. Tier 0 -> Black-Box Recorder (SPSC SHM routed cleanly at x=804, zero overlap!) -->
+  <path d="M 746 430 L 804 430 L 804 220 L 826 220" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-mint)"/>
+  <rect x="789" y="302" width="30" height="68" rx="5" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="0.9"/>
+  <text x="804" y="336" text-anchor="middle" font-size="8.8" font-weight="700" fill="#047857" transform="rotate(-90 804 336)">SPSC SHM</text>
+
+  <!-- 6. Policy Cartridges -> Tier 0 (vertical inside 34px gap) -->
+  <path d="M 538 516 L 538 488" fill="none" stroke="#ea580c" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+  <rect x="550" y="490" width="184" height="19" rx="5" fill="#fff7ed" stroke="#fdba74" stroke-width="0.9"/>
+  <text x="642" y="503" text-anchor="middle" font-size="9.3" font-weight="700" fill="#c2410c" font-family="Cascadia Mono, Consolas, monospace">DCMD_AEGIS_LOAD_CARTRIDGE</text>
+
+  <!-- Footer -->
+  <text x="44" y="642" font-size="11" fill="#64748b">
+    QNX-Aegis (Apache-2.0) · Composes qnx-vlm-pipeline, qnx-decision-inference &amp; qnx-agent-runtime · Grade C — QEMU Emulated timings.
+  </text>
+</svg>

@@ -69,6 +69,11 @@ export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
       setScenario(id);
       setCfResult(null);
       sendCmd({ cmd: 'INJECT_SCENARIO', scenario: id });
+      fetch('/api/scenario', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario: id }),
+      }).catch(() => {});
     },
     [sendCmd],
   );
