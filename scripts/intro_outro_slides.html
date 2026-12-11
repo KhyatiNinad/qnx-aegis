@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>QNX-Aegis — Intro &amp; Outro Slides</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #070b14; color: #f8fafc; font-family: Inter, system-ui, sans-serif; }
+    .slide { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; padding: 80px 110px; background: radial-gradient(circle at 20% 20%, #0f172a, #070b14 70%); }
+    .slide.active { display: flex; }
+    .tag { display: inline-block; padding: 8px 16px; border-radius: 999px; background: rgba(56,189,248,0.14); border: 1px solid #38bdf8; color: #38bdf8; font-size: 20px; font-weight: 700; margin-bottom: 24px; width: fit-content; }
+    h1 { font-size: 68px; margin: 0 0 24px; line-height: 1.08; }
+    p { font-size: 30px; color: #cbd5e1; max-width: 1300px; line-height: 1.4; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 40px; }
+    .card { background: rgba(15,23,42,0.85); border: 1px solid #1e293b; border-radius: 18px; padding: 32px; }
+    .card h3 { margin: 0 0 12px; font-size: 26px; color: #38bdf8; }
+    .card p { font-size: 22px; margin: 0; }
+  </style>
+</head>
+<body>
+  <section class="slide active" id="s1">
+    <div class="tag">QNX OS 8.0 · PHYSICAL AI SAFETY FIREWALL</div>
+    <h1>You can&apos;t patch visual prompt injection<br/>inside a neural network.</h1>
+    <p>You stop it at the <strong>QNX OS 8.0 microkernel</strong> — isolating untrusted VLM proposals behind language-immune perception, deterministic SSM bounds, and a SHA-256 counterfactual black box.</p>
+    <div class="grid">
+      <div class="card"><h3>Tier 0 · /dev/aegis_gate</h3><p>100 Hz SCHED_FIFO prio 50 on Core 0. Zero-malloc C + ISO 10218 SSM + actuard.</p></div>
+      <div class="card"><h3>Tier 1 · System 1 Reflex</h3><p>Language-immune geometric truth + libladecide calibrated risk scoring.</p></div>
+      <div class="card"><h3>Tier 2 · Isolated VLM</h3><p>qnx-vlm-pipeline + llama-server pinned to AI cores with procmgr_ability().</p></div>
+    </div>
+  </section>
+  <section class="slide" id="s2">
+    <div class="tag">QNX-AEGIS · APACHE-2.0 OPEN SOURCE</div>
+    <h1>One QNX 8.0 safety kernel.<br/>Any Physical AI.</h1>
+    <p>Robotics (ISO 10218) · Automotive (RSS) · Medical (Clinical Vitals &amp; Dosage Interlock) — hot-swapped live with zero process restarts.</p>
+  </section>
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    let idx = 0;
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        slides[idx].classList.remove('active');
+        idx = (idx + 1) % slides.length;
+        slides[idx].classList.add('active');
+      } else if (e.key === 'ArrowLeft') {
+        slides[idx].classList.remove('active');
+        idx = (idx - 1 + slides.length) % slides.length;
+        slides[idx].classList.add('active');
+      }
+    });
+  </script>
+</body>
+</html>

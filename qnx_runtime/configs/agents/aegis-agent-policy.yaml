@@ -1,0 +1,15 @@
+version: "1.0"
+default_decision: "DENY"
+rules:
+  - tool: "read_sys1_telemetry"
+    decision: "ALLOW"
+    min_autonomy: 0
+    reason: "L0 read-only Tier 1 geometric telemetry"
+  - tool: "propose_cobot_motion"
+    decision: "REQUIRE_APPROVAL"
+    min_autonomy: 2
+    reason: "L2 cobot velocity proposal gated by actuard + /dev/aegis_gate"
+  - tool: "hot_swap_cartridge"
+    decision: "REQUIRE_APPROVAL"
+    min_autonomy: 2
+    reason: "L2 policy cartridge hot-swap requires approval"

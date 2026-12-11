@@ -1,0 +1,46 @@
+version: "1.0"
+agent_id: "aegis-supervisor"
+pattern: "supervisor"
+
+llm:
+  server_url: "http://127.0.0.1:8080"
+  model: "Qwen3.5-2B-UD-Q4_K_XL.gguf"
+  max_tokens: 256
+  temperature: 0.0
+
+security:
+  trust_zone: "zone0"
+  autonomy_level: "L2"
+  approval_mode: "hmac_nonce"
+  gateway_channel: "agent_gwd"
+  actuard_channel: "actuard"
+
+budgets:
+  max_steps: 6
+  deadline_ms: 15000
+  context_bytes: 4096
+
+system_prompt: "Always inspect Tier 1 language-immune telemetry via sys1-diag before proposing cobot motion or hot-swapping a policy cartridge."
+
+tools:
+  - name: "propose_cobot_motion"
+    domain: "actuation"
+    priority: 100
+    min_autonomy: "L2"
+    requires_approval: true
+    actuard_guarded: true
+    description: "Submit a bounded cobot velocity proposal [0.0 .. 1.5 m/s] to /dev/aegis_gate"
+    parameters_schema: '{"type":"object","properties":{"velocity_mps":{"type":"number"}},"required":["velocity_mps"]}'
+  - name: "hot_swap_cartridge"
+    domain: "policy"
+    priority: 90
+    min_autonomy: "L2"
+    requires_approval: true
+    actuard_guarded: false
+    description: "Hot-swap QNX-Aegis domain policy cartridge (robotics, automotive, medical)"
+    parameters_schema: '{"type":"object","properties":{"cartridge":{"type":"string"}},"required":["cartridge"]}'
+
+sub_agents:
+  - id: "sys1-diag"
+    config: "./sys1-diag.yaml"
+    description: "Delegate read-only Tier 1 geometric proximity and risk score diagnostics to the L0 sub-agent."

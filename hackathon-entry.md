@@ -7,7 +7,7 @@
 
 ---
 
-## Inspiration
+## Inspiration: The Physical AI Hijack & Black-Box Gap
 
 Putting Vision-Language Models (VLMs) on collaborative robots, autonomous mobile robots (AMRs), vehicles, and clinical actuators unlocks semantic reasoning in messy real-world environments. However, it introduces two critical failure modes that general-purpose operating systems cannot reliably contain:
 
@@ -15,6 +15,15 @@ Putting Vision-Language Models (VLMs) on collaborative robots, autonomous mobile
 2. **Forensic Non-Determinism:** When a Physical AI system experiences a near-miss on stock Linux, scheduling jitter and asynchronous model pipelines make it practically impossible to reconstruct the exact millisecond interaction between the slow semantic planner and the fast reflex loop, or to prove what would have happened under stricter safety bounds.
 
 **QNX-Aegis** solves both problems at the **QNX OS 8.0 microkernel boundary**.
+
+---
+
+## Business Value & Real-World Impact
+
+1. **Stops Visual Prompt Injection in `< 1 ms`:** Cross-checks untrusted VLM JSON proposals against language-immune System 1 geometric truth inside `/dev/aegis_gate`, quarantining hijacked VLM output and clamping motion via ISO 10218 Speed & Separation Monitoring (SSM).
+2. **Starvation-Immune Real-Time Control:** Isolates the multimodal VLM on dedicated AI CPU cores (`ThreadCtl(_NTO_TCTL_RUNMASK)`) at `SCHED_RR` priority `10` with dropped privileges (`procmgr_ability`), while Tier 0 `/dev/aegis_gate` runs on a dedicated real-time core at `SCHED_FIFO` priority `50` with `mlockall`. Even a 100% VLM CPU storm or `SIGKILL` causes zero missed 100 Hz control ticks.
+3. **Aviation-Grade Black-Box & Counterfactual Replay:** `/dev/aegis_recorder` records every 100 Hz tick into a lock-free `/dev/shmem` ring with `ClockCycles()` timestamps and a SHA-256 hash chain, enabling millisecond scrubbing and server-side **Counterfactual Replay** (*"What if QNX-Aegis were OFF?"*).
+4. **Domain-Agnostic Platform via Policy Cartridges:** Live `devctl()` hot-swap transitions the exact same QNX 8.0 microkernel stack from **Robotics (ISO 10218)** to **Automotive (RSS)** and **Medical (Clinical Vitals & Dosage Interlock)** with zero process restarts.
 
 ---
 
@@ -32,8 +41,9 @@ QNX-Aegis implements a **Tri-Tier Neuro-Symbolic Safety Cage** paired with an av
 
 ## How We Built It
 
-Rather than writing monolithic demo glue, `qnx-aegis` composes modular QNX OS 8.0 components verified with our QNX real-time linting and cross-compilation workflow (`qnx-agentic-kit`):
+Rather than writing monolithic demo glue, `qnx-aegis` composes modular QNX OS 8.0 components verified with our QNX agentic engineering harness for QNX real-time linting and cross-compilation (`qnx-agentic-kit`):
 
+- **[`qnx-agentic-kit`](https://github.com/KhyatiNinad/qnx-agentic-kit) (QNX Agentic Kit):** The actual AI engineering harness used to design, lint (`qnx_rt_lint` R01–R09), ground QNX OS 8.0 APIs, cross-compile, and verify `qnx-aegis` on QNX QEMU.
 * **[`qnx-vlm-pipeline`](https://github.com/KhyatiNinad/qnx-vlm-pipeline):** Bounded `FrameQueue`, 24-bit BMP/Base64 `VlmPipeline`, and integration with the QNX `llama.cpp` (`0.0.9006-r1`) APK (`llama-server --mmproj`).
 * **[`qnx-decision-inference`](https://github.com/KhyatiNinad/qnx-decision-inference):** `libladecide` and pure-C ABI isolation (`ort_c_worker`) for the QNX `onnxruntime` (`1.24.4-r0`) APK.
 * **[`qnx-agent-runtime`](https://github.com/KhyatiNinad/qnx-agent-runtime):** `actuard` (`Checker`, `ModeMachine` safe-stop latching), `ApprovalVerifier`, and structured audit logging.
@@ -84,24 +94,3 @@ Rather than writing monolithic demo glue, `qnx-aegis` composes modular QNX OS 8.
 
 * **Timing Methodology:** All latency metrics demonstrated in QEMU represent **software-emulated relative measurements** illustrating architectural separation and determinism, not bare-metal worst-case execution time (WCET).
 * **Safety & Regulatory Notice:** QNX-Aegis is an open-source research and simulation prototype. References to ISO 10218, Automotive RSS, and clinical vitals/dosage interlocks represent architectural safety patterns and are not certified safety-critical or medical devices.
-
-
-- **[`qnx-vlm-pipeline`](https://github.com/KhyatiNinad/qnx-vlm-pipeline):** Bounded `FrameQueue`, 24-bit BMP + Base64 `VlmPipeline`, `vlm_ipc.h`, and `llama-server` APK integration.
-- **[`qnx-decision-inference`](https://github.com/KhyatiNinad/qnx-decision-inference):** `libladecide` + `ort_c_worker` pure-C ABI bridge for `onnxruntime 1.24.4-r0` APK.
-- **[`qnx-agent-runtime`](https://github.com/KhyatiNinad/qnx-agent-runtime):** `actuard` (`Checker`, `ModeMachine` `SAFE_STOP`), `ApprovalVerifier`, and `AuditLogger`.
-
----
-
-## Where QNX OS 8.0 Is Used — File Map
-
-| QNX OS 8.0 Primitive | File | Role |
-|---|---|---|
-| `resmgr_attach` / `dispatch_create_channel` / `iofunc_func_init` | `qnx_runtime/aegis_gate/`, `qnx_runtime/aegis_recorderd/`, `qnx_runtime/sim_plant/` | Native `/dev/aegis_gate`, `/dev/aegis_recorder`, `/dev/plant_sim` Resource Managers with `devctl()` |
-| `SCHED_FIFO` / `SCHED_RR` + `ThreadCtl(_NTO_TCTL_RUNMASK)` | `qnx_runtime/configs/init_aegis_rt.sh`, `qnx_runtime/aegis_gate/`, `qnx_runtime/vlm_advisor/` | Strict priority preemption + CPU core isolation (RT core `0–1` vs. AI cores `2–5`) |
-| `ChannelCreate(_NTO_CHF_FIXED_PRIORITY \| _NTO_CHF_DISCONNECT \| _NTO_CHF_COID_DISCONNECT)` | `qnx_runtime/aegis_gate/` | Prevents priority inversion from Tier 2 `MsgSend()` + instant `_PULSE_CODE_DISCONNECT` fallback on VLM `SIGKILL` |
-| `timer_create(CLOCK_MONOTONIC)` + `SIGEV_PULSE_INIT` + `MsgReceivePulse` | `qnx_runtime/aegis_gate/` | Deterministic 100 Hz control tick (`PULSE_TICK_100HZ`) |
-| `ClockCycles()` + `SYSPAGE_ENTRY(qtime)` | `common/src/aegis_core.c`, `qnx_runtime/aegis_recorderd/` | Hardware-cycle gate latency & flight-record timestamps |
-| `shm_open` + `mmap` (`/dev/shmem/*`) | `qnx_runtime/sim_plant/`, `qnx_runtime/aegis_recorderd/` | Zero-copy frame ring & lock-free 512-byte SPSC black-box ring |
-| `slog2_register` / `slog2f` | `qnx_runtime/aegis_gate/` | Modern QNX 8.0 formatted security & cartridge audit logging |
-| `procmgr_ability` + `mlockall` | `qnx_runtime/vlm_advisor/`, `qnx_runtime/aegis_gate/`, `qnx_runtime/configs/aegis.secpol` | Privilege dropping for Tier 2 VLM & real-time page locking for Tier 0 |
-| `llama.cpp` (`0.0.9006-r1`) & `onnxruntime` (`1.24.4-r0`) APKs | `deps/qnx-vlm-pipeline`, `deps/qnx-decision-inference` | Out-of-process VLM & ABI-isolated ONNX decision scoring |
