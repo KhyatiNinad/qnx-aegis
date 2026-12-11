@@ -23,8 +23,11 @@ models/*.gguf
 models/*.onnx
 *.aegis
 
-# Submission media outputs (videos & extracted screenshots)
+# Submission media outputs & local hackathon authoring docs
 submissions/
+demo-video.md
+hackathon-entry.md
+submission-images.md
 
 # IDE / OS
 .DS_Store

@@ -62,10 +62,7 @@ See **[`installation-guide.md`](installation-guide.md)** for full setup, build, 
 | Document | Purpose |
 |---|---|
 | [`implementation-plan.md`](implementation-plan.md) | Modular LLD & build plan (QNX 8.0 APIs, `SCHED_FIFO` + `RUNMASK` isolation, Resource Managers, submodule integration, 3D UI) |
-| [`hackathon-entry.md`](hackathon-entry.md) | Submission narrative, business value, and QNX OS 8.0 file map |
 | [`installation-guide.md`](installation-guide.md) | Step-by-step host build, QNX cross-compile, QEMU port forwarding, and 3D UI launch |
-| [`demo-video.md`](demo-video.md) | `2:55` 80/20 video script (`qnx-aegis-intro.mp4` + live QNX QEMU scenes + Outro), voiceover pacing, and copy-paste commands |
-| [`submission-images.md`](submission-images.md) | 6 submission screenshots/diagrams with dimensions and captions |
 | [`test-plan.md`](test-plan.md) | Verification matrix (`TC-01`–`TC-06`), unit/integration/tamper/disconnect fault tests |
 | [`repo.md`](repo.md) | Standalone repository layout and submodule map for `github.com/KhyatiNinad/qnx-aegis` |
 
