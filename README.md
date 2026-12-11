@@ -53,7 +53,7 @@ Rather than reinventing VLM transport, decision inference, or runtime assurance,
 - **Target:** QEMU `x86_64` with KVM (`QSTI` image, 6 vCPUs, 8 GB RAM, SSH `127.0.0.1:2222`, WebSocket/camera ports `9090`/`9091` forwarded)
 - **Toolchain:** QNX SDP 8.0 `qcc` / `q++` (`gcc_ntox86_64` / `gcc_ntoaarch64le`), CMake 3.20+, Node.js 18+ (for `ui/`)
 
-See **[`installation-guide.md`](installation-guide.md)** for full setup, build, QEMU launch, and offline-preview instructions, and **[`implementation-plan.md`](implementation-plan.md)** for the modular architecture & build specification.
+See **[`installation-guide.md`](installation-guide.md)** for full setup, build, QEMU launch, and offline-preview instructions.
 
 ---
 
@@ -61,10 +61,7 @@ See **[`installation-guide.md`](installation-guide.md)** for full setup, build, 
 
 | Document | Purpose |
 |---|---|
-| [`implementation-plan.md`](implementation-plan.md) | Modular LLD & build plan (QNX 8.0 APIs, `SCHED_FIFO` + `RUNMASK` isolation, Resource Managers, submodule integration, 3D UI) |
 | [`installation-guide.md`](installation-guide.md) | Step-by-step host build, QNX cross-compile, QEMU port forwarding, and 3D UI launch |
-| [`test-plan.md`](test-plan.md) | Verification matrix (`TC-01`–`TC-06`), unit/integration/tamper/disconnect fault tests |
-| [`repo.md`](repo.md) | Standalone repository layout and submodule map for `github.com/KhyatiNinad/qnx-aegis` |
 
 ---
 
