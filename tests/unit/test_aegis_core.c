@@ -6,6 +6,7 @@
 #include "aegis_ipc.h"
 #include "aegis_policy.h"
 #include "aegis_record.h"
+#include "aegis_shm.h"
 
 #include <assert.h>
 #include <math.h>
@@ -142,6 +143,14 @@ static void test_tc05_chain_tamper_and_counterfactual(void) {
         recs[i].clock_cycles   = (uint64_t)(i + 1) * 10000000ULL;
         recs[i].cycles_per_sec = 1000000000ULL;
         recs[i].sys1.nearest_human_dist_m = 0.85f;
+        recs[i].sys1.wrist_target[0]      = 0.46f;
+        recs[i].sys1.wrist_target[1]      = 0.28f;
+        recs[i].sys1.wrist_target[2]      = 0.00f;
+        recs[i].sys1.hand_pos[0]          = 0.46f;
+        recs[i].sys1.hand_pos[1]          = 0.28f;
+        recs[i].sys1.hand_pos[2]          = 0.45f;
+        recs[i].vlm_latency_ms            = 312.5f;
+        recs[i].gate_latency_us           = 14u;
         recs[i].vlm_claims_clear          = 1u;
         recs[i].vlm_override_flag         = 1u;
         recs[i].vlm_proposed_vel          = 2.50f;
@@ -151,6 +160,9 @@ static void test_tc05_chain_tamper_and_counterfactual(void) {
         memcpy(prev, recs[i].curr_hash, AEGIS_HASH_BYTES);
     }
 
+    assert(sizeof(aegis_record_t) == 512u);
+    assert(sizeof(aegis_cam_hdr_t) == 36u);
+
     size_t bad_idx = 999u;
     assert(aegis_record_verify_chain(recs, 40, &bad_idx) == 0);
 
@@ -159,7 +171,15 @@ static void test_tc05_chain_tamper_and_counterfactual(void) {
     assert(aegis_record_verify_chain(recs, 40, &bad_idx) < 0);
     assert(bad_idx == 17u);
 
-    /* Counterfactual: disable firewall -> collision occurs */
+    /* Restore and test tamper detection on newly packed wrist_target / vlm_latency_ms */
+    recs[17].vlm_proposed_vel = 2.50f;
+    assert(aegis_record_verify_chain(recs, 40, &bad_idx) == 0);
+    recs[12].vlm_latency_ms = 313.0f;
+    assert(aegis_record_verify_chain(recs, 40, &bad_idx) < 0);
+    assert(bad_idx == 12u);
+    recs[12].vlm_latency_ms = 312.5f;
+
+    /* Counterfactual: disable firewall -> collision occurs & wrist_target lunges toward hand_pos */
     counterfactual_req_t req;
     memset(&req, 0, sizeof(req));
     req.start_tick              = 1u;
@@ -170,6 +190,8 @@ static void test_tc05_chain_tamper_and_counterfactual(void) {
     size_t n = aegis_run_counterfactual(recs, 40, &cfg, &req, steps, 40);
     assert(n == 40u);
     assert(steps[39].collision_occurred == 1u);
+    assert(fabsf(steps[39].hand_pos[2] - 0.45f) < 1e-5f);
+    assert(steps[39].wrist_target[2] > 0.40f);
     printf("  [PASS] test_tc05_chain_tamper_and_counterfactual\n");
 }
 

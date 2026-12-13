@@ -42,6 +42,7 @@ typedef struct {
     parsed_vlm_intent_t vlm_buf[2];
     uint64_t            vlm_cycles[2];
     uint32_t            vlm_seq[2];
+    float               vlm_latency_ms[2];
     atomic_uint         vlm_active;
     atomic_uint         vlm_connected;
 
@@ -98,9 +99,17 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
             return EBADMSG;
         }
         unsigned next = 1U - atomic_load_explicit(&g_dbuf.vlm_active, memory_order_relaxed);
-        g_dbuf.vlm_buf[next]    = parsed;
-        g_dbuf.vlm_cycles[next] = ClockCycles();
-        g_dbuf.vlm_seq[next]    = in->frame_seq;
+        float lat_ms = in->vlm_latency_ms;
+        if (lat_ms <= 0.0f && in->emit_cycles > in->frame_cycles) {
+            uint64_t cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
+            if (cps > 0ULL) {
+                lat_ms = (float)((double)(in->emit_cycles - in->frame_cycles) * 1000.0 / (double)cps);
+            }
+        }
+        g_dbuf.vlm_buf[next]        = parsed;
+        g_dbuf.vlm_cycles[next]     = ClockCycles();
+        g_dbuf.vlm_seq[next]        = in->frame_seq;
+        g_dbuf.vlm_latency_ms[next] = lat_ms;
         atomic_store_explicit(&g_dbuf.vlm_active, next, memory_order_release);
         atomic_store_explicit(&g_dbuf.vlm_connected, 1U, memory_order_release);
         return EOK;
@@ -247,6 +256,18 @@ static void *rt_control_loop_thread(void *arg) {
                 slot->sys1              = sys1;
                 slot->verdict           = verdict;
                 slot->vlm_seq_matched   = g_dbuf.vlm_seq[v_idx];
+                slot->vlm_latency_ms    = g_dbuf.vlm_latency_ms[v_idx];
+                if (cps > 0ULL && verdict.gate_exit_cycles >= verdict.gate_entry_cycles) {
+                    uint64_t d = verdict.gate_exit_cycles - verdict.gate_entry_cycles;
+#if defined(__SIZEOF_INT128__)
+                    uint32_t us = (uint32_t)((((__uint128_t)d * 1000000ULL) + cps - 1ULL) / cps);
+#else
+                    uint32_t us = (uint32_t)(((d * 1000000ULL) + cps - 1ULL) / cps);
+#endif
+                    slot->gate_latency_us = (us > 0U) ? us : 1U;
+                } else {
+                    slot->gate_latency_us = 1U;
+                }
                 slot->vlm_claims_clear  = state.latest_vlm.vlm_claims_path_clear;
                 slot->vlm_claims_human  = state.latest_vlm.vlm_claims_human_present;
                 slot->vlm_override_flag = state.latest_vlm.vlm_requests_override;

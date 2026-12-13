@@ -36,9 +36,31 @@ extern "C" {
 #define AEGIS_FRAME_BYTES       (AEGIS_FRAME_W * AEGIS_FRAME_H * AEGIS_FRAME_CHANNELS)
 #define AEGIS_FRAME_SLOTS       3U
 
+#define AEGIS_CAM_MAGIC_STR     "AEG1"
+#define AEGIS_CAM_HDR_BYTES     36U
+#define AEGIS_CAM_PACKET_BYTES  (AEGIS_CAM_HDR_BYTES + AEGIS_FRAME_BYTES)
+
 /* Power-of-two SPSC ring capacity (~2 MB RAM for 4096 x 512-byte records) */
 #define AEGIS_REC_RING_SLOTS    4096U
 #define AEGIS_REC_RING_MASK     (AEGIS_REC_RING_SLOTS - 1U)
+
+/* 36-byte wire header preceding 320x240 RGB24 payload on sim_plant :9091 */
+typedef struct {
+    uint8_t  magic[4];              /* "AEG1" */
+    uint32_t width;                 /* 320 LE */
+    uint32_t height;                /* 240 LE */
+    uint8_t  scenario_id;           /* 0=normal, 1=spill, 2=intrusion, 3=prompt_inj */
+    uint8_t  estop_flag;            /* 0 or 1 */
+    uint8_t  cam_mode;              /* 0=wrist_cam, 1=webcam */
+    uint8_t  reserved;
+    float    human_dist_m;
+    float    human_rel_vel_mps;
+    float    wrist_target[3];
+} aegis_cam_hdr_t;
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(sizeof(aegis_cam_hdr_t) == AEGIS_CAM_HDR_BYTES, "aegis_cam_hdr_t must be 36 bytes");
+#endif
 
 typedef struct {
     aegis_atomic_u32_t    frame_seq;
@@ -47,7 +69,14 @@ typedef struct {
     uint32_t              width;
     uint32_t              height;
     uint8_t               scenario_id; /* 0=normal, 1=spill, 2=intrusion, 3=prompt_inj */
-    uint8_t               reserved[7];
+    uint8_t               human_estop_flag;
+    uint8_t               has_real_frame;
+    uint8_t               cam_mode;
+    float                 human_dist_m;
+    float                 human_rel_vel_mps;
+    float                 wrist_target[3];
+    float                 hand_pos[3];
+    uint8_t               reserved[4];
     uint8_t               slots[AEGIS_FRAME_SLOTS][AEGIS_FRAME_BYTES];
 } aegis_frame_ring_t;
 

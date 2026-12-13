@@ -66,7 +66,7 @@ typedef enum {
     DOMAIN_MEDICAL_INTERLOCK = 3
 } aegis_domain_t;
 
-/* Tier 1: Language-Immune Grounding Vector (Sent at 100 Hz) — 64 bytes */
+/* Tier 1: Language-Immune Grounding Vector (Sent at 100 Hz) — 96 bytes */
 typedef struct {
     uint64_t capture_cycles;        /* QNX ClockCycles() at sensor capture */
     uint64_t infer_done_cycles;     /* ClockCycles() after System 1 inference */
@@ -83,6 +83,8 @@ typedef struct {
     float    aux_metric_a;          /* Auto: Ego speed / Med: Heart rate BPM */
     float    aux_metric_b;          /* Auto: Lead gap m / Med: SpO2 % */
     float    aux_metric_c;          /* Auto: Rel speed / Med: Patient weight kg */
+    float    wrist_target[3];       /* 3D wrist target [x, y, z] meters */
+    float    hand_pos[3];           /* 3D human hand [x, y, z] meters */
     uint8_t  human_in_estop_zone;   /* Hard boolean from System 1 detector */
     uint8_t  reserved[7];
 } sys1_telemetry_t;
@@ -95,7 +97,8 @@ typedef struct {
     uint32_t frame_seq;             /* Frame on which VLM reasoned */
     uint16_t json_len;
     char     json_payload[AEGIS_MAX_JSON_BYTES]; /* Strict UTF-8 JSON */
-    uint8_t  reserved[6];
+    float    vlm_latency_ms;        /* Measured VLM inference latency (ms) */
+    uint8_t  reserved[2];
 } vlm_proposal_msg_t;
 
 /* Parsed, Sanitized VLM Intent (Internal to Tier 0 Only) */

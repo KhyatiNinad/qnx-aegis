@@ -61,7 +61,14 @@ See **[`installation-guide.md`](installation-guide.md)** for full setup, build, 
 
 | Document | Purpose |
 |---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Tri-Tier trust isolation, QNX 8.0 primitives, and sibling submodule composition |
+| [`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md) | `libaegis_core` C11 APIs, Policy Cartridges, YAML agents, and 3D UI ↔ QNX WebSocket wiring |
+| [`docs/codelab.md`](docs/codelab.md) | Hands-on 30-minute build, QNX QEMU deploy, live ONNX/VLM, and 3D Console walkthrough |
+| [`docs/qnx-environment-setup.md`](docs/qnx-environment-setup.md) | WSL2, QNX SDP 8.0, `run-qsti-8g-fast.sh` (`2222`/`8080`/`9090`/`9091`), APKs, and models |
 | [`installation-guide.md`](installation-guide.md) | Step-by-step host build, QNX cross-compile, QEMU port forwarding, and 3D UI launch |
+| [`implementation-plan.md`](implementation-plan.md) | Phase-wise LLD & build plan (QNX 8.0 APIs, `SCHED_FIFO` + `RUNMASK` isolation, Resource Managers) |
+| [`demo-video.md`](demo-video.md) | 2:55 7-scene 80/20 video script and copy-paste QNX proof commands |
+| [`test-plan.md`](test-plan.md) | Verification matrix (`TC-01`–`TC-06`) and NFR latency/integrity gates |
 
 ---
 

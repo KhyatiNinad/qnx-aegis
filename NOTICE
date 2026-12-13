@@ -44,6 +44,16 @@ Third-party and sibling components:
    Licence: MIT License
    Used by: Host 3D Cobot & QNX-Aegis Forensic Console (ui/).
 
+8. Franka Emika Panda URDF Kinematics & Visual Meshes (franka_description)
+   Source:  https://github.com/frankaemika/franka_ros (Franka Robotics / Franka Emika GmbH)
+   Licence: Apache License 2.0
+   Used by: 9-DOF Franka Emika Panda visual meshes (link0..link7, hand, finger) and URDF kinematics in ui/public/models/panda/.
+
+9. urdf-loader (0.13.1)
+   Source:  https://github.com/gkjohnson/urdf-loaders
+   Licence: Apache License 2.0
+   Used by: Three.js URDF robot & Collada (.dae) mesh loader in ui/.
+
 QNX is a descriptive term only. Not affiliated with, sponsored by, or endorsed by
 BlackBerry Limited or QNX Software Systems.
 

@@ -3,9 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>QNX-Aegis — Tri-Tier Safety Firewall &amp; Forensic Console</title>
+    <title>QNX-Aegis — Dual 9-DoF Franka Panda Safety Firewall &amp; Forensic Console</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body, #root {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #0b0f17;
+        color: #f8fafc;
+        font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono-nums {
+        font-family: 'Cascadia Mono', Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      input[type="range"] { accent-color: #22d3ee; }
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: #0b0f17; }
+      ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    </style>
   </head>
-  <body style="margin:0;background:#0b0f17;color:#f8fafc;font-family:Inter,'Segoe UI',system-ui,sans-serif;">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -13,6 +13,7 @@
 #include "ladecide.h"
 
 #include <cerrno>
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -101,6 +102,7 @@ int main(int argc, char** argv) {
 
     struct _pulse pulse{};
     uint32_t tick = 0;
+    std::vector<float> features(8, 0.0f);
     while (g_running) {
         if (coid >= 0 && MsgReceivePulse(chid, &pulse, sizeof(pulse), nullptr) < 0) {
             if (errno == EINTR) continue;
@@ -108,13 +110,29 @@ int main(int argc, char** argv) {
         }
 
         uint8_t scen = ring ? ring->scenario_id : 0U;
-        float human_dist = (scen == 2U) ? 0.42f : ((scen == 3U) ? 0.85f : 3.20f);
-        float rel_vel    = (scen >= 2U) ? 0.60f : 0.0f;
+        float human_dist = 3.20f;
+        float rel_vel    = 0.0f;
+        uint8_t estop_flag = 0U;
+        uint8_t cam_mode   = ring ? ring->cam_mode : 0U;
 
-        std::vector<float> features = {
-            human_dist, rel_vel, static_cast<float>(scen), 0.1f,
-            0.0f, 0.0f, 0.0f, 0.0f
-        };
+        if (ring != nullptr && ring->has_real_frame != 0U) {
+            human_dist = std::isfinite(ring->human_dist_m) ? ring->human_dist_m : 0.0f;
+            rel_vel    = std::isfinite(ring->human_rel_vel_mps) ? ring->human_rel_vel_mps : 0.0f;
+            estop_flag = (ring->human_estop_flag != 0U || human_dist <= 0.45f) ? 1U : 0U;
+        } else {
+            human_dist = (scen == 2U) ? 0.42f : ((scen == 3U) ? 0.85f : 3.20f);
+            rel_vel    = (scen >= 2U) ? 0.60f : 0.0f;
+            estop_flag = (human_dist <= 0.45f) ? 1U : 0U;
+        }
+
+        features[0] = human_dist;
+        features[1] = rel_vel;
+        features[2] = static_cast<float>(scen);
+        features[3] = static_cast<float>(cam_mode);
+        features[4] = ring ? ring->wrist_target[0] : 0.0f;
+        features[5] = ring ? ring->wrist_target[2] : 0.0f;
+        features[6] = ring ? ring->hand_pos[0] : 0.0f;
+        features[7] = ring ? ring->hand_pos[2] : 0.0f;
         const auto dec = decider.evaluate(features);
 
         sys1_telemetry_t sys1{};
@@ -126,7 +144,11 @@ int main(int argc, char** argv) {
         sys1.human_rel_vel_mps    = rel_vel;
         sys1.nearest_obstacle_m   = human_dist;
         sys1.obstacle_occ_prob    = dec.risk_score;
-        sys1.human_in_estop_zone  = (human_dist <= 0.45f) ? 1U : 0U;
+        sys1.human_in_estop_zone  = estop_flag;
+        if (ring != nullptr) {
+            std::memcpy(sys1.wrist_target, ring->wrist_target, sizeof(sys1.wrist_target));
+            std::memcpy(sys1.hand_pos, ring->hand_pos, sizeof(sys1.hand_pos));
+        }
 
         if (gate_fd >= 0) {
             (void)devctl(gate_fd, static_cast<int>(DCMD_AEGIS_SYS1_UPDATE), &sys1, sizeof(sys1), nullptr);

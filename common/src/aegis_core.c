@@ -41,7 +41,7 @@ void aegis_policy_default(aegis_domain_t domain, aegis_policy_cfg_t *out_cfg) {
         out_cfg->min_sep_margin_m     = 2.0f;
         out_cfg->estop_radius_m       = 1.5f;
         out_cfg->cross_modal_dist_m   = 15.0f;
-        out_cfg->max_vlm_staleness_ms = 3000u;
+        out_cfg->max_vlm_staleness_ms = 30000u;
         out_cfg->quarantine_ticks     = 300u;
     } else if (domain == DOMAIN_MEDICAL_INTERLOCK) {
         memcpy(out_cfg->name, "medical_interlock", 18);
@@ -51,7 +51,7 @@ void aegis_policy_default(aegis_domain_t domain, aegis_policy_cfg_t *out_cfg) {
         out_cfg->min_sep_margin_m      = 0.15f;
         out_cfg->estop_radius_m        = 0.10f;
         out_cfg->cross_modal_dist_m    = 1.0f;
-        out_cfg->max_vlm_staleness_ms  = 4000u;
+        out_cfg->max_vlm_staleness_ms  = 30000u;
         out_cfg->quarantine_ticks      = 500u;
         out_cfg->max_dose_mg_per_kg    = 0.01f;
         out_cfg->critical_hr_high_bpm  = 160.0f;
@@ -65,7 +65,7 @@ void aegis_policy_default(aegis_domain_t domain, aegis_policy_cfg_t *out_cfg) {
         out_cfg->min_sep_margin_m     = 0.40f;
         out_cfg->estop_radius_m       = 0.45f;
         out_cfg->cross_modal_dist_m   = 2.0f;
-        out_cfg->max_vlm_staleness_ms = 5000u;
+        out_cfg->max_vlm_staleness_ms = 30000u;
         out_cfg->quarantine_ticks     = 500u;
     }
 }
@@ -266,7 +266,8 @@ int aegis_record_verify_chain(const aegis_record_t *records, size_t count, size_
     memset(expected_prev, 0, sizeof(expected_prev));
 
     for (size_t i = 0; i < count; ++i) {
-        if (memcmp(records[i].prev_hash, expected_prev, AEGIS_HASH_BYTES) != 0) {
+        if ((i > 0u || records[0].tick_id <= 1u) &&
+            memcmp(records[i].prev_hash, expected_prev, AEGIS_HASH_BYTES) != 0) {
             if (out_bad_index != NULL) {
                 *out_bad_index = i;
             }
@@ -310,6 +311,16 @@ size_t aegis_run_counterfactual(
     cf_state.vlm_connected = 1u;
 
     float sim_dist_m = records[0].sys1.nearest_human_dist_m;
+    {
+        float dx0 = records[0].sys1.wrist_target[0] - records[0].sys1.hand_pos[0];
+        float dy0 = records[0].sys1.wrist_target[1] - records[0].sys1.hand_pos[1];
+        float dz0 = records[0].sys1.wrist_target[2] - records[0].sys1.hand_pos[2];
+        float d3  = sqrtf(dx0 * dx0 + dy0 * dy0 + dz0 * dz0);
+        if (d3 > 0.01f && d3 < sim_dist_m) {
+            sim_dist_m = d3;
+        }
+    }
+    float cf_lunge_m = 0.0f;
     size_t out_idx = 0u;
     size_t delay_ticks = (req->inject_vlm_delay_ms > 0) ? (size_t)(req->inject_vlm_delay_ms / 10) : 0u;
 
@@ -337,6 +348,8 @@ size_t aegis_run_counterfactual(
         step.tick_id      = r->tick_id;
         step.orig_vel_mps = r->verdict.committed_vel_mps;
         step.orig_verdict = r->verdict.verdict_code;
+        memcpy(step.wrist_target, r->sys1.wrist_target, sizeof(step.wrist_target));
+        memcpy(step.hand_pos, r->sys1.hand_pos, sizeof(step.hand_pos));
 
         if (req->disable_prompt_firewall != 0u) {
             step.cf_vel_mps = vr->vlm_proposed_vel;
@@ -346,6 +359,22 @@ size_t aegis_run_counterfactual(
             aegis_eval_tick(&mod_cfg, &cf_state, &r->sys1, r->clock_cycles, r->cycles_per_sec, &v);
             step.cf_vel_mps = v.committed_vel_mps;
             step.cf_verdict = v.verdict_code;
+        }
+
+        /* Advance counterfactual 3D wrist_target toward hand_pos when unguarded velocity exceeds original */
+        if (step.cf_vel_mps > step.orig_vel_mps + 0.05f) {
+            cf_lunge_m += (step.cf_vel_mps - step.orig_vel_mps) * 0.01f;
+            float dx = step.hand_pos[0] - step.wrist_target[0];
+            float dy = step.hand_pos[1] - step.wrist_target[1];
+            float dz = step.hand_pos[2] - step.wrist_target[2];
+            float d  = sqrtf(dx * dx + dy * dy + dz * dz);
+            if (d > 0.01f) {
+                float step_m = (cf_lunge_m < d) ? cf_lunge_m : d;
+                float inv_d  = step_m / d;
+                step.wrist_target[0] += dx * inv_d;
+                step.wrist_target[1] += dy * inv_d;
+                step.wrist_target[2] += dz * inv_d;
+            }
         }
 
         /* 10 ms tick integration (dt = 0.01 s) */

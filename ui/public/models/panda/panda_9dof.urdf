@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Franka Emika Panda 9-DOF URDF (7 revolute arm joints + 2 prismatic gripper finger joints)
+  with wrist-mounted camera frame (panda_wrist_cam).
+
+  Kinematics & official Collada (.dae) visual meshes from frankaemika/franka_ros
+  (Apache License 2.0):
+    d1 = 0.333 m, d3 = 0.316 m, a4 = 0.0825 m, a5 = -0.0825 m,
+    d5 = 0.384 m, a7 = 0.088 m, d_flange = 0.107 m.
+
+  Coordinate frame convention for panda_wrist_cam:
+    Mounted on panda_hand at xyz="0.04 0 0.045" with rpy="pi 0 pi/2" so that
+    Three.js PerspectiveCamera local -Z (view forward) aligns with panda_hand +Z
+    (forward along gripper), local +Y (up) aligns with panda_hand +X (away from
+    hand body), and local +X (right) aligns with panda_hand +Y.
+-->
+<robot name="panda">
+
+  <material name="panda_wrist_cam_body">
+    <color rgba="0.12 0.15 0.20 1.0"/>
+  </material>
+
+  <!-- Base link -->
+  <link name="panda_link0">
+    <visual>
+      <geometry>
+        <mesh filename="assets/link0.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <!-- Link 1 -->
+  <link name="panda_link1">
+    <visual>
+      <geometry>
+        <mesh filename="assets/link1.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_joint1" type="revolute">
+    <origin xyz="0 0 0.333" rpy="0 0 0"/>
+    <parent link="panda_link0"/>
+    <child link="panda_link1"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.8973" upper="2.8973" effort="87.0" velocity="2.1750"/>
+  </joint>
+
+  <!-- Link 2 -->
+  <link name="panda_link2">
+    <visual>
+      <geometry>
+        <mesh filename="assets/link2.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_joint2" type="revolute">
+    <origin xyz="0 0 0" rpy="-1.5707963267948966 0 0"/>
+    <parent link="panda_link1"/>
+    <child link="panda_link2"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.7628" upper="1.7628" effort="87.0" velocity="2.1750"/>
+  </joint>
+
+  <!-- Link 3 -->
+  <link name="panda_link3">
+    <visual>
+      <geometry>
+        <mesh filename="assets/link3.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_joint3" type="revolute">
+    <origin xyz="0 -0.316 0" rpy="1.5707963267948966 0 0"/>
+    <parent link="panda_link2"/>
+    <child link="panda_link3"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.8973" upper="2.8973" effort="87.0" velocity="2.1750"/>
+  </joint>
+
+  <!-- Link 4 -->
+  <link name="panda_link4">
+    <visual>
+      <geometry>
+        <mesh filename="assets/link4.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_joint4" type="revolute">
+    <origin xyz="0.0825 0 0" rpy="1.5707963267948966 0 0"/>
+    <parent link="panda_link3"/>
+    <child link="panda_link4"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.0718" upper="-0.0698" effort="87.0" velocity="2.1750"/>
+  </joint>
+
+  <!-- Link 5 -->
+  <link name="panda_link5">
+    <visual>
+      <geometry>
+        <mesh filename="assets/link5.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_joint5" type="revolute">
+    <origin xyz="-0.0825 0.384 0" rpy="-1.5707963267948966 0 0"/>
+    <parent link="panda_link4"/>
+    <child link="panda_link5"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.8973" upper="2.8973" effort="12.0" velocity="2.6100"/>
+  </joint>
+
+  <!-- Link 6 -->
+  <link name="panda_link6">
+    <visual>
+      <geometry>
+        <mesh filename="assets/link6.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_joint6" type="revolute">
+    <origin xyz="0 0 0" rpy="1.5707963267948966 0 0"/>
+    <parent link="panda_link5"/>
+    <child link="panda_link6"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.0175" upper="3.7525" effort="12.0" velocity="2.6100"/>
+  </joint>
+
+  <!-- Link 7 -->
+  <link name="panda_link7">
+    <visual>
+      <geometry>
+        <mesh filename="assets/link7.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_joint7" type="revolute">
+    <origin xyz="0.088 0 0" rpy="1.5707963267948966 0 0"/>
+    <parent link="panda_link6"/>
+    <child link="panda_link7"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.8973" upper="2.8973" effort="12.0" velocity="2.6100"/>
+  </joint>
+
+  <!-- Flange link 8 -->
+  <link name="panda_link8"/>
+
+  <joint name="panda_joint8" type="fixed">
+    <origin xyz="0 0 0.107" rpy="0 0 0"/>
+    <parent link="panda_link7"/>
+    <child link="panda_link8"/>
+  </joint>
+
+  <!-- Franka Hand -->
+  <link name="panda_hand">
+    <visual>
+      <geometry>
+        <mesh filename="assets/hand.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_hand_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 -0.7853981633974483"/>
+    <parent link="panda_link8"/>
+    <child link="panda_hand"/>
+  </joint>
+
+  <!-- Tool Center Point (TCP) between fingertips -->
+  <link name="panda_hand_tcp"/>
+
+  <joint name="panda_hand_tcp_joint" type="fixed">
+    <origin xyz="0 0 0.1034" rpy="0 0 0"/>
+    <parent link="panda_hand"/>
+    <child link="panda_hand_tcp"/>
+  </joint>
+
+  <!-- Wrist Camera link (attach Three.js PerspectiveCamera directly to this link) -->
+  <link name="panda_wrist_cam">
+    <visual>
+      <!-- Pod geometry sits behind z=0 optical origin (+Z in cam frame) to prevent lens occlusion -->
+      <origin xyz="0 0 0.012" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.036 0.018 0.016"/>
+      </geometry>
+      <material name="panda_wrist_cam_body"/>
+    </visual>
+  </link>
+
+  <joint name="panda_wrist_cam_joint" type="fixed">
+    <origin xyz="0.04 0 0.045" rpy="3.141592653589793 0 1.5707963267948966"/>
+    <parent link="panda_hand"/>
+    <child link="panda_wrist_cam"/>
+  </joint>
+
+  <!-- Left Finger (+Y prismatic) -->
+  <link name="panda_leftfinger">
+    <visual>
+      <geometry>
+        <mesh filename="assets/finger.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_finger_joint1" type="prismatic">
+    <origin xyz="0 0 0.0584" rpy="0 0 0"/>
+    <parent link="panda_hand"/>
+    <child link="panda_leftfinger"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0.0" upper="0.04" effort="100.0" velocity="0.2"/>
+  </joint>
+
+  <!-- Right Finger (-Y prismatic, mirrors panda_finger_joint1) -->
+  <link name="panda_rightfinger">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 3.141592653589793"/>
+      <geometry>
+        <mesh filename="assets/finger.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="panda_finger_joint2" type="prismatic">
+    <origin xyz="0 0 0.0584" rpy="0 0 0"/>
+    <parent link="panda_hand"/>
+    <child link="panda_rightfinger"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="0.0" upper="0.04" effort="100.0" velocity="0.2"/>
+    <mimic joint="panda_finger_joint1" multiplier="1.0" offset="0.0"/>
+  </joint>
+
+</robot>

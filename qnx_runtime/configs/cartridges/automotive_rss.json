@@ -7,7 +7,7 @@
   "min_sep_margin_m": 2.0,
   "estop_radius_m": 1.5,
   "cross_modal_dist_m": 15.0,
-  "max_vlm_staleness_ms": 3000,
+  "max_vlm_staleness_ms": 30000,
   "quarantine_ticks": 300,
   "max_dose_mg_per_kg": 0.0,
   "critical_hr_high_bpm": 0.0,

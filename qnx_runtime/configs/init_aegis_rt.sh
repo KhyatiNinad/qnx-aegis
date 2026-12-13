@@ -8,8 +8,8 @@ set -e
 BIN_DIR="${AEGIS_BIN_DIR:-/opt/aegis/bin}"
 CFG_DIR="${AEGIS_CFG_DIR:-/opt/aegis/configs}"
 
-# Compute AI core runmask dynamically from pidin info CPU count
-NCPUS=$(pidin info | awk '/CPU/{c++} END{print (c>0?c:1)}')
+# Compute AI core runmask dynamically from pidin info Processor count
+NCPUS=$(pidin info | awk '/^Processor/{c++} END{print (c>0?c:1)}')
 if [ "$NCPUS" -ge 6 ]; then
     AI_MASK="0x3C"   # Cores 2..5
     RT_SYS1_CPU=1
@@ -41,7 +41,7 @@ fi
 
 # Tier 2: Untrusted VLM Advisor (self-pins to AI cores 2..N-1 via aegis_pin_ai_cores(), SCHED_RR prio 10)
 if [ -x "$BIN_DIR/vlm_advisor" ]; then
-    on -p 10r "$BIN_DIR/vlm_advisor" --server http://127.0.0.1:8080 &
+    on -p 10r "$BIN_DIR/vlm_advisor" --server http://127.0.0.1:8080 --grammar "$CFG_DIR/proposal.gbnf" &
 fi
 
 echo "[init_aegis_rt] QNX-Aegis services launched. Verify with: pidin -F \"%a %b %N %p %r\""

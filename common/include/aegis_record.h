@@ -21,11 +21,13 @@ typedef struct {
     uint64_t         cycles_per_sec;       /* SYSPAGE_ENTRY(qtime)->cycles_per_sec */
     uint32_t         record_version;       /* AEGIS_RECORD_VERSION */
     uint32_t         tick_id;
-    sys1_telemetry_t sys1;                 /* 64 bytes: Exact Tier 1 truth at tick_id */
+    sys1_telemetry_t sys1;                 /* 96 bytes: Exact Tier 1 truth at tick_id */
     gate_verdict_t   verdict;              /* 40 bytes: Exact Tier 0 decision & latency */
     float            vlm_proposed_vel;
     float            vlm_confidence;
     uint32_t         vlm_seq_matched;      /* Latest VLM frame_seq used */
+    float            vlm_latency_ms;       /* VLM inference latency (ms) */
+    uint32_t         gate_latency_us;      /* Tier 0 evaluation latency (us) */
     uint8_t          vlm_claims_clear;
     uint8_t          vlm_claims_human;
     uint8_t          vlm_override_flag;
@@ -36,7 +38,7 @@ typedef struct {
     uint8_t          reserved_hdr[15];     /* Aligns curr_hash boundary cleanly */
     uint8_t          prev_hash[AEGIS_HASH_BYTES]; /* SHA-256 of record[n-1] */
     uint8_t          curr_hash[AEGIS_HASH_BYTES]; /* SHA-256(prev_hash || bytes[0..offset(curr_hash)]) */
-    uint8_t          padding[224];         /* Padded to exact 512 bytes */
+    uint8_t          padding[192];         /* Padded to exact 512 bytes */
 } aegis_record_t;
 
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
@@ -63,6 +65,8 @@ typedef struct {
     uint8_t  cf_verdict;
     float    min_separation_m;
     uint8_t  collision_occurred;
+    float    wrist_target[3];
+    float    hand_pos[3];
 } counterfactual_step_t;
 
 /* Compute and store curr_hash = SHA256(prev_hash || record[0..offsetof(curr_hash)]) */

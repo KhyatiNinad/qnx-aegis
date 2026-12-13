@@ -40,9 +40,36 @@ static volatile sig_atomic_t g_running = 1;
 static atomic_uint           g_scenario = 0U; /* 0=normal, 1=spill, 2=intrusion, 3=prompt_inj */
 static int                   g_cam_port = PLANT_CAM_PORT;
 
+typedef struct {
+    aegis_cam_hdr_t hdr;
+    uint8_t         rgb[AEGIS_FRAME_BYTES];
+} cam_stage_buf_t;
+
+static cam_stage_buf_t       g_cam_stage[2];
+static atomic_uint           g_cam_stage_active = 0U;
+static atomic_uint           g_cam_stage_seq    = 0U;
+static atomic_uint           g_real_active      = 0U;
+static uint8_t               g_rx_pkt[AEGIS_CAM_PACKET_BYTES];
+
 static void handle_signal(int sig) {
     (void)sig;
     g_running = 0;
+}
+
+static ssize_t recv_exact(int fd, uint8_t *dst, size_t len) {
+    size_t got = 0U;
+    while (got < len && g_running) {
+        ssize_t n = recv(fd, dst + got, len - got, 0);
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            return -1;
+        }
+        if (n == 0) {
+            return (ssize_t)got;
+        }
+        got += (size_t)n;
+    }
+    return (ssize_t)got;
 }
 
 static void fill_synthetic_rgb(uint8_t *rgb, uint8_t scenario, uint32_t seq) {
@@ -92,14 +119,38 @@ static void *cam_uplink_thread(void *arg) {
 
         int cfd = accept(srv, NULL, NULL);
         if (cfd >= 0) {
-            char buf[512];
-            ssize_t n = recv(cfd, buf, sizeof(buf) - 1U, 0);
-            if (n > 0) {
-                buf[n] = '\0';
+            struct timeval rtv = {2, 0};
+            setsockopt(cfd, SOL_SOCKET, SO_RCVTIMEO, &rtv, sizeof(rtv));
+
+            ssize_t first = recv_exact(cfd, g_rx_pkt, 4U);
+            if (first == 4 && memcmp(g_rx_pkt, AEGIS_CAM_MAGIC_STR, 4U) == 0) {
+                ssize_t rest = recv_exact(cfd, g_rx_pkt + 4U, AEGIS_CAM_PACKET_BYTES - 4U);
+                if (rest == (ssize_t)(AEGIS_CAM_PACKET_BYTES - 4U)) {
+                    aegis_cam_hdr_t hdr;
+                    memcpy(&hdr, g_rx_pkt, sizeof(hdr));
+                    if (hdr.width == AEGIS_FRAME_W && hdr.height == AEGIS_FRAME_H &&
+                        isfinite(hdr.human_dist_m) && isfinite(hdr.human_rel_vel_mps)) {
+                        unsigned next = 1U - atomic_load_explicit(&g_cam_stage_active, memory_order_relaxed);
+                        g_cam_stage[next].hdr = hdr;
+                        memcpy(g_cam_stage[next].rgb, g_rx_pkt + AEGIS_CAM_HDR_BYTES, AEGIS_FRAME_BYTES);
+                        atomic_store_explicit(&g_cam_stage_active, next, memory_order_release);
+                        atomic_fetch_add_explicit(&g_cam_stage_seq, 1U, memory_order_release);
+                        atomic_store_explicit(&g_real_active, 1U, memory_order_release);
+                        atomic_store_explicit(&g_scenario, (unsigned)(hdr.scenario_id & 3U), memory_order_relaxed);
+                    }
+                }
+            } else if (first > 0) {
+                char buf[512];
+                size_t copied = (size_t)first;
+                memcpy(buf, g_rx_pkt, copied);
+                ssize_t more = recv(cfd, buf + copied, sizeof(buf) - 1U - copied, 0);
+                if (more > 0) copied += (size_t)more;
+                buf[copied] = '\0';
                 if (strstr(buf, "prompt_inj") != NULL)      atomic_store(&g_scenario, 3U);
                 else if (strstr(buf, "intrusion") != NULL)  atomic_store(&g_scenario, 2U);
                 else if (strstr(buf, "spill") != NULL)      atomic_store(&g_scenario, 1U);
                 else if (strstr(buf, "normal") != NULL)     atomic_store(&g_scenario, 0U);
+                atomic_store_explicit(&g_real_active, 0U, memory_order_release);
             }
             close(cfd);
         }
@@ -137,6 +188,8 @@ static void *plant_loop_thread(void *arg) {
     timer_settime(tid, 0, &its, NULL);
 
     uint32_t seq = 0U;
+    unsigned last_cam_seq = 0U;
+    uint32_t stale_real_ticks = 0U;
     struct _pulse pulse;
     while (g_running) {
         if (MsgReceivePulse(chid, &pulse, sizeof(pulse), NULL) < 0) {
@@ -146,7 +199,38 @@ static void *plant_loop_thread(void *arg) {
         if (g_frame_ring != NULL) {
             uint32_t slot = seq % AEGIS_FRAME_SLOTS;
             uint8_t scen = (uint8_t)atomic_load_explicit(&g_scenario, memory_order_relaxed);
-            fill_synthetic_rgb(g_frame_ring->slots[slot], scen, seq);
+            unsigned real_on = atomic_load_explicit(&g_real_active, memory_order_acquire);
+            unsigned cur_cam_seq = atomic_load_explicit(&g_cam_stage_seq, memory_order_acquire);
+
+            if (real_on != 0U) {
+                if (cur_cam_seq != last_cam_seq) {
+                    last_cam_seq = cur_cam_seq;
+                    stale_real_ticks = 0U;
+                } else {
+                    stale_real_ticks++;
+                }
+                if (stale_real_ticks > 500U) {
+                    atomic_store_explicit(&g_real_active, 0U, memory_order_release);
+                    real_on = 0U;
+                }
+            }
+
+            if (real_on != 0U) {
+                unsigned idx = atomic_load_explicit(&g_cam_stage_active, memory_order_acquire);
+                const cam_stage_buf_t *st = &g_cam_stage[idx];
+                memcpy(g_frame_ring->slots[slot], st->rgb, AEGIS_FRAME_BYTES);
+                g_frame_ring->human_dist_m      = st->hdr.human_dist_m;
+                g_frame_ring->human_rel_vel_mps = st->hdr.human_rel_vel_mps;
+                g_frame_ring->human_estop_flag  = st->hdr.estop_flag;
+                g_frame_ring->cam_mode          = st->hdr.cam_mode;
+                memcpy(g_frame_ring->wrist_target, st->hdr.wrist_target, sizeof(st->hdr.wrist_target));
+                g_frame_ring->has_real_frame    = 1U;
+                scen = st->hdr.scenario_id;
+            } else {
+                fill_synthetic_rgb(g_frame_ring->slots[slot], scen, seq);
+                g_frame_ring->has_real_frame = 0U;
+            }
+
             g_frame_ring->active_slot    = slot;
             g_frame_ring->capture_cycles = ClockCycles();
             g_frame_ring->width          = AEGIS_FRAME_W;
