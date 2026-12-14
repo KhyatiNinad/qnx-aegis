@@ -63,8 +63,12 @@ export function QnxOscilloscope({
     );
   }
 
-  const winStart = Math.max(0, history.length - 80);
-  const recent = history.slice(winStart);
+  const WIN = 200;
+  let winStart = Math.max(0, history.length - WIN);
+  if (scrubIndex !== null && history.length > WIN) {
+    winStart = Math.max(0, Math.min(history.length - WIN, scrubIndex - Math.floor(WIN / 2)));
+  }
+  const recent = history.slice(winStart, winStart + WIN);
   const maxLat = Math.max(1000, ...recent.map((f) => f.gate_latency_us));
   const maxV = Math.max(2.6, ...recent.map((f) => Math.max(f.vlm.proposed_vel, f.verdict.committed_vel)));
   const xAt = (i: number) => (i / Math.max(1, recent.length - 1)) * W;

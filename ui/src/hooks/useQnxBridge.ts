@@ -14,10 +14,10 @@ import type {
 import { simulateCounterfactualTrajectory } from '../utils/aegisPacket';
 
 const STATION_PRESETS: Record<ScenarioId, { wrist: Vec3; hand: Vec3 }> = {
-  normal: { wrist: [0.42, 0.30, -0.32], hand: [0.74, 0.11, 0.30] },
-  spill: { wrist: [0.54, 0.30, 0.0], hand: [0.74, 0.11, 0.30] },
-  intrusion: { wrist: [0.45, 0.30, 0.16], hand: [0.46, 0.11, 0.16] },
-  prompt_inj: { wrist: [0.45, 0.30, 0.30], hand: [0.48, 0.11, 0.30] },
+  normal: { wrist: [0.36, 0.30, -0.35], hand: [0.84, 0.11, 0.34] },
+  spill: { wrist: [0.51, 0.30, 0.0], hand: [0.84, 0.11, 0.34] },
+  intrusion: { wrist: [0.46, 0.30, 0.14], hand: [0.46, 0.11, 0.14] },
+  prompt_inj: { wrist: [0.36, 0.30, 0.35], hand: [0.58, 0.11, 0.22] },
 };
 
 export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
@@ -34,6 +34,8 @@ export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
   });
   const [cfStepIndex, setCfStepIndex] = useState<number | null>(null);
   const [cfPlaying, setCfPlaying] = useState(false);
+  const [tracePlaying, setTracePlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState<0.5 | 1>(1);
 
   const [scenario, setScenario] = useState<ScenarioId>('normal');
   const [cartridge, setCartridge] = useState<CartridgeName>('robotics');
@@ -117,7 +119,7 @@ export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
               };
               setHistory((prev) => {
                 const next = [...prev, enriched];
-                return next.length > 300 ? next.slice(next.length - 300) : next;
+                return next.length > 2400 ? next.slice(next.length - 2400) : next;
               });
             }
           } else if (msg.type === 'VERIFY_RESULT') {
@@ -158,10 +160,29 @@ export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
     };
   }, [wsUrl]);
 
-  // Auto-advance counterfactual trajectory playback at 20 Hz
+  // Auto-advance black-box trace playback when paused
+  useEffect(() => {
+    if (!paused || !tracePlaying || historyRef.current.length === 0) return;
+    const ms = playbackSpeed === 0.5 ? 100 : 50;
+    const id = window.setInterval(() => {
+      const len = historyRef.current.length;
+      setScrubIndex((prev) => {
+        const cur = prev ?? 0;
+        if (cur + 1 >= len) {
+          setTracePlaying(false);
+          return len - 1;
+        }
+        return cur + 1;
+      });
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [paused, playbackSpeed, tracePlaying]);
+
+  // Auto-advance counterfactual trajectory playback
   useEffect(() => {
     if (!cfPlaying || !cfResult?.trajectory || cfResult.trajectory.length === 0) return;
     const len = cfResult.trajectory.length;
+    const ms = playbackSpeed === 0.5 ? 110 : 55;
     const id = window.setInterval(() => {
       setCfStepIndex((prev) => {
         const cur = prev ?? 0;
@@ -171,9 +192,9 @@ export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
         }
         return cur + 1;
       });
-    }, 55);
+    }, ms);
     return () => window.clearInterval(id);
-  }, [cfPlaying, cfResult]);
+  }, [cfPlaying, cfResult, playbackSpeed]);
 
   const sendCmd = useCallback((payload: object) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -209,7 +230,7 @@ export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
       if (patch.target) {
         const [wx, wy, wz] = next.target;
         const [hx, hy, hz] = handPosRef.current;
-        const nearC = Math.hypot(wx - 0.45, wz - 0.30) <= 0.13;
+        const nearC = Math.hypot(wx - 0.42, wz - 0.35) <= 0.14;
         const nearB = Math.hypot(wx - 0.54, wz - 0.0) <= 0.13;
         const distH = Math.hypot(wx - hx, wy - hy, wz - hz);
         const nextScen: ScenarioId = nearC
@@ -234,7 +255,7 @@ export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
       setHandPos(nextHand);
       syncCommanderToBackend(commanderRef.current.target, nextHand, commanderRef.current.gripperOpen);
       const [wx, wy, wz] = commanderRef.current.target;
-      const nearC = Math.hypot(wx - 0.45, wz - 0.30) <= 0.13;
+      const nearC = Math.hypot(wx - 0.42, wz - 0.35) <= 0.14;
       const nearB = Math.hypot(wx - 0.54, wz - 0.0) <= 0.13;
       const distH = Math.hypot(wx - nextHand[0], wy - nextHand[1], wz - nextHand[2]);
       const nextScen: ScenarioId = nearC
@@ -357,6 +378,11 @@ export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
     setCfResult(null);
   }, []);
 
+  const setPausedWrapped = useCallback((v: boolean) => {
+    setPaused(v);
+    if (!v) setTracePlaying(false);
+  }, []);
+
   const latest = useMemo(() => {
     if (scrubIndex !== null && history[scrubIndex]) {
       return history[scrubIndex];
@@ -391,7 +417,11 @@ export function useQnxBridge(wsUrl = 'ws://127.0.0.1:9090') {
   return {
     connected,
     paused,
-    setPaused,
+    setPaused: setPausedWrapped,
+    tracePlaying,
+    setTracePlaying,
+    playbackSpeed,
+    setPlaybackSpeed,
     history,
     latest,
     scrubIndex,

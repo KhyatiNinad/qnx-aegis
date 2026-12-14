@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { execFileSync } from 'node:child_process';
 import net from 'node:net';
 
 const AEG1_MAGIC = 'AEG1';
@@ -7,10 +8,30 @@ const AEG1_HEADER_BYTES = 36;
 const AEG1_PIXEL_BYTES = 320 * 240 * 3;
 const AEG1_PACKET_BYTES = AEG1_HEADER_BYTES + AEG1_PIXEL_BYTES; // 230,436 bytes
 
+let cachedSimHost: string | null = null;
+function resolveSimHost(): string {
+  if (process.env.AEGIS_SIM_HOST) return process.env.AEGIS_SIM_HOST;
+  if (cachedSimHost) return cachedSimHost;
+  if (process.platform === 'win32') {
+    try {
+      const out = execFileSync('wsl', ['hostname', '-I'], { timeout: 1500, encoding: 'utf8' });
+      const firstIp = out.trim().split(/\s+/).find((s) => /^\d+\.\d+\.\d+\.\d+$/.test(s));
+      if (firstIp) {
+        cachedSimHost = firstIp;
+        return firstIp;
+      }
+    } catch {
+      /* fallback to loopback */
+    }
+  }
+  cachedSimHost = '127.0.0.1';
+  return cachedSimHost;
+}
+
 function relayTcp(payload: Buffer | string, onDone: (relayed: boolean) => void): void {
-  const sock = net.createConnection({ host: '127.0.0.1', port: 9091 });
+  const sock = net.createConnection({ host: resolveSimHost(), port: 9091 });
   let settled = false;
-  sock.setTimeout(350);
+  sock.setTimeout(2500);
 
   const finish = (relayed: boolean) => {
     if (!settled) {
@@ -20,10 +41,11 @@ function relayTcp(payload: Buffer | string, onDone: (relayed: boolean) => void):
   };
 
   sock.on('connect', () => {
-    sock.write(payload, () => {
-      finish(true);
-      sock.end();
-    });
+    sock.end(payload);
+  });
+
+  sock.on('close', (hadError) => {
+    finish(!hadError);
   });
 
   sock.on('timeout', () => {

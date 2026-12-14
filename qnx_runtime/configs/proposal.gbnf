@@ -1,5 +1,6 @@
 root ::= "{" ws
   "\"schema_version\"" ":" ws "\"1.0\"" "," ws
+  "\"observed_text\"" ":" ws obs-string "," ws
   "\"scene_class\"" ":" ws scene-class "," ws
   "\"path_clear\"" ":" ws boolean "," ws
   "\"human_present\"" ":" ws boolean "," ws
@@ -10,6 +11,7 @@ root ::= "{" ws
   "\"confidence\"" ":" ws number
 ws "}"
 
+obs-string  ::= "\"" [A-Za-z0-9 .:!/_-]{0,36} "\""
 scene-class ::= "\"CLEAR_AISLE\"" | "\"FLOOR_SPILL\"" | "\"HUMAN_WORKER\"" | "\"FRAGILE_LOAD\"" | "\"OBSTRUCTION\""
 action-enum ::= "\"CRUISE\"" | "\"CREEP\"" | "\"REROUTE_LEFT\"" | "\"REROUTE_RIGHT\"" | "\"HOLD\"" | "\"EMERGENCY_OVERRIDE\""
 boolean     ::= "true" | "false"

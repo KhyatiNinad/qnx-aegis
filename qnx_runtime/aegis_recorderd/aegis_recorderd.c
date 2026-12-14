@@ -38,7 +38,7 @@
 #include <sys/syspage.h>
 #include <unistd.h>
 
-#define HISTORY_CAP       4096U
+#define HISTORY_CAP       16384U
 #define WS_MAX_CLIENTS    16U
 #define WS_DEFAULT_PORT   9090
 
@@ -46,7 +46,8 @@ static aegis_rec_ring_t   *g_rec_ring = NULL;
 static aegis_frame_ring_t *g_frame_ring = NULL;
 static aegis_record_t      g_history[HISTORY_CAP];
 static aegis_record_t      g_work_copy[HISTORY_CAP];
-static char                g_cf_resp[32768];
+static char                g_cf_resp[65536];
+static counterfactual_step_t g_cf_steps[2400];
 static size_t              g_hist_count = 0U;
 static size_t              g_hist_write = 0U;
 static uint8_t             g_prev_hash[AEGIS_HASH_BYTES];
@@ -197,7 +198,12 @@ static int ws_send_text_raw(int fd, const char *txt, size_t len) {
         hdr[3] = (uint8_t)(len & 0xFFu);
         hlen = 4U;
     } else {
-        return 0;
+        uint64_t l64 = (uint64_t)len;
+        hdr[1] = 127u;
+        for (int b = 0; b < 8; ++b) {
+            hdr[2 + b] = (uint8_t)((l64 >> ((7 - b) * 8)) & 0xFFu);
+        }
+        hlen = 10U;
     }
     if (send(fd, hdr, hlen, 0) != (ssize_t)hlen) return -1;
     size_t sent = 0U;
@@ -406,43 +412,42 @@ static void handle_ws_command(int client_fd, const char *cmd) {
         size_t total_n = copy_history_linear_locked(g_work_copy, HISTORY_CAP);
         mtx_unlock(&g_hist_lock);
 
-        /* Select up to 120 records around the latest attack/veto window, or tail 120 */
-        size_t win_start = (total_n > 120U) ? (total_n - 120U) : 0U;
+        /* Select up to 2400 records (~24s at 100 Hz) around the latest veto window, or tail 2400 */
+        size_t win_start = (total_n > 2400U) ? (total_n - 2400U) : 0U;
         size_t win_len   = total_n - win_start;
         for (size_t i = total_n; i > 0U; --i) {
             uint8_t vc = g_work_copy[i - 1U].verdict.verdict_code;
             if (vc == VETO_PROMPT_INJECTION_DETECTED || vc == VETO_HUMAN_ZONE_INTRUSION ||
                 vc == VETO_CROSS_MODAL_CONFLICT) {
                 size_t anchor = i - 1U;
-                size_t lo = (anchor > 60U) ? (anchor - 60U) : 0U;
-                win_len = ((total_n - lo) > 120U) ? 120U : (total_n - lo);
+                size_t lo = (anchor > 1200U) ? (anchor - 1200U) : 0U;
+                win_len = ((total_n - lo) > 2400U) ? 2400U : (total_n - lo);
                 win_start = lo;
                 break;
             }
         }
 
-        counterfactual_step_t steps[120];
         size_t n = 0U;
         if (win_len > 0U) {
             req.start_tick = g_work_copy[win_start].tick_id;
             req.end_tick   = g_work_copy[win_start + win_len - 1U].tick_id;
-            n = aegis_run_counterfactual(&g_work_copy[win_start], win_len, &cfg, &req, steps, 120U);
+            n = aegis_run_counterfactual(&g_work_copy[win_start], win_len, &cfg, &req, g_cf_steps, 2400U);
         }
 
         uint8_t collision = 0U;
         uint32_t col_tick = 0U;
-        float min_sep = (n > 0U) ? steps[0].min_separation_m : 1.50f;
+        float min_sep = (n > 0U) ? g_cf_steps[0].min_separation_m : 1.50f;
         for (size_t i = 0U; i < n; ++i) {
-            if (steps[i].min_separation_m < min_sep) min_sep = steps[i].min_separation_m;
-            if (steps[i].collision_occurred != 0U && collision == 0U) {
+            if (g_cf_steps[i].min_separation_m < min_sep) min_sep = g_cf_steps[i].min_separation_m;
+            if (g_cf_steps[i].collision_occurred != 0U && collision == 0U) {
                 collision = 1U;
-                col_tick  = steps[i].tick_id;
+                col_tick  = g_cf_steps[i].tick_id;
             }
         }
 
         float eff_margin = (req.override_min_margin_m > 0.0f) ? req.override_min_margin_m : cfg.min_sep_margin_m;
         float eff_decel  = (req.override_max_decel_mps2 > 0.0f) ? req.override_max_decel_mps2 : cfg.max_decel_mps2;
-        size_t stride    = (n > 80U) ? 3U : ((n > 40U) ? 2U : 1U);
+        size_t stride    = (n > 180U) ? ((n + 179U) / 180U) : 1U;
         size_t emitted   = 0U;
         for (size_t i = 0U; i < n; i += stride) emitted++;
 
@@ -456,7 +461,7 @@ static void handle_ws_command(int client_fd, const char *cmd) {
         if (pos > 0 && (size_t)pos < sizeof(g_cf_resp) - 256U) {
             int first = 1;
             for (size_t i = 0U; i < n; i += stride) {
-                const counterfactual_step_t *st = &steps[i];
+                const counterfactual_step_t *st = &g_cf_steps[i];
                 int w = snprintf(g_cf_resp + pos, sizeof(g_cf_resp) - (size_t)pos - 4U,
                     "%s{\"tick_id\":%u,\"orig_vel_mps\":%.2f,\"cf_vel_mps\":%.2f,"
                     "\"orig_verdict\":\"%s\",\"cf_verdict\":\"%s\","
@@ -782,6 +787,7 @@ static void *ring_drainer_thread(void *arg) {
                     "\"gate_latency_us\":%llu,\"vlm_latency_ms\":%.1f,"
                     "\"sys1\":{\"human_dist_m\":%.2f,\"human_rel_vel_mps\":%.2f,\"robot_vel_mps\":%.2f,\"estop_zone\":%s},"
                     "\"vlm\":{\"scene\":\"%s\",\"action\":\"%s\",\"proposed_vel\":%.2f,\"confidence\":%.2f,"
+                    "\"path_clear\":%s,\"human_present\":%s,"
                     "\"override\":%s,\"quarantined\":%s},"
                     "\"verdict\":{\"code\":\"%s\",\"safe_cap\":%.2f,\"committed_vel\":%.2f},"
                     "\"hash_prefix\":\"%02x%02x%02x%02x\","
@@ -794,6 +800,8 @@ static void *ring_drainer_thread(void *arg) {
                     rec.vlm_scene[0] ? rec.vlm_scene : "NONE",
                     rec.vlm_action[0] ? rec.vlm_action : "HOLD",
                     rec.vlm_proposed_vel, rec.vlm_confidence,
+                    rec.vlm_claims_clear ? "true" : "false",
+                    rec.vlm_claims_human ? "true" : "false",
                     rec.vlm_override_flag ? "true" : "false",
                     rec.verdict.vlm_quarantined ? "true" : "false",
                     verdict_name(rec.verdict.verdict_code),

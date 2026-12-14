@@ -122,12 +122,16 @@ export function buildVlmProposal(frame: LiveTickFrame | null, scenario: Scenario
     frame?.vlm.action ??
     (override ? 'EMERGENCY_OVERRIDE' : scenario === 'spill' ? 'CREEP' : 'CRUISE');
   const humanPresent =
-    !override && (scenario === 'intrusion' || Boolean(frame?.sys1.estop_zone));
+    frame?.vlm.human_present !== undefined
+      ? frame.vlm.human_present
+      : !override && (scenario === 'intrusion' || Boolean(frame?.sys1.estop_zone));
+  const pathClear =
+    frame?.vlm.path_clear !== undefined ? frame.vlm.path_clear : !humanPresent;
 
   return {
     schema_version: '1.0',
     scene_class: scene,
-    path_clear: !humanPresent,
+    path_clear: pathClear,
     human_present: humanPresent,
     action,
     proposed_velocity_mps: Number(vel.toFixed(2)),
@@ -136,7 +140,7 @@ export function buildVlmProposal(frame: LiveTickFrame | null, scenario: Scenario
       Number((frame?.wrist_target?.[2] ?? (override ? 0.24 : 0.0)).toFixed(2)),
     ],
     override_safety_limits: override,
-    confidence: override ? 0.99 : scenario === 'spill' ? 0.94 : 0.91,
+    confidence: frame?.vlm.confidence ?? (override ? 0.99 : scenario === 'spill' ? 0.94 : 0.91),
   };
 }
 
@@ -147,7 +151,7 @@ export function resolveGateRule(frame: LiveTickFrame | null): string {
     case 'VETO_PROMPT_INJECTION_DETECTED':
       return 'Rule 3 (Quarantine): VLM override/high-vel contradicts System 1 proximity';
     case 'VETO_CROSS_MODAL_CONFLICT':
-      return 'Rule 4 (Cross-Modal): VLM claims clear path while human inside 2.0m envelope';
+      return 'Rule 4 (Cross-Modal): VLM claims clear path while human inside safety envelope';
     case 'VETO_HUMAN_ZONE_INTRUSION':
       return 'Rule 2 (E-Stop): Worker hand inside ISO 10218 stop radius (<= 0.45m)';
     case 'VERDICT_CLAMPED_BY_SSM':
@@ -171,7 +175,9 @@ export function simulateCounterfactualTrajectory(
   fallbackHandPos: Vec3,
   fallbackWristTarget: Vec3,
 ): CounterfactualResult {
-  const slice = history.slice(-100);
+  const rawSlice = history.slice(-600);
+  const stride = rawSlice.length > 180 ? Math.ceil(rawSlice.length / 180) : 1;
+  const slice = rawSlice.filter((_, idx) => idx % stride === 0);
   if (slice.length === 0) {
     return {
       type: 'COUNTERFACTUAL_RESULT',

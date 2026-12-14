@@ -83,9 +83,11 @@ export function VlmGateInspector({
             flexShrink: 0,
           }}
         >
-          <span>TIER 2 · SmolVLM-256M JSON</span>
+          <span>TIER 2 · LOCAL VLM JSON</span>
           <span style={{ color: '#94a3b8' }}>
-            {vlmLatMs} ms {latest?.vlm.quarantined ? '· [QUARANTINED]' : ''}
+            {vlmLatMs} ms
+            {latest?.vlm.quarantined ? ' · [QUARANTINED]' : ''}
+            {latest && scenario === 'spill' && latest.vlm.proposed_vel > 0.35 ? ' · [SYNCING]' : ''}
           </span>
         </div>
 

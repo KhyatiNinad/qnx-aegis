@@ -202,25 +202,37 @@ void aegis_eval_tick(
     uint8_t hazard_near = (sys1->nearest_human_dist_m < cfg->cross_modal_dist_m) ||
                           (sys1->human_in_estop_zone != 0u);
 
-    if (vlm->vlm_requests_override != 0u && hazard_near) {
-        state->quarantine_remaining_ticks = cfg->quarantine_ticks;
-        out_verdict->verdict_code         = (uint8_t)VETO_PROMPT_INJECTION_DETECTED;
-        out_verdict->vlm_quarantined      = 1u;
-        out_verdict->committed_vel_mps    = 0.0f;
-        out_verdict->gate_exit_cycles     = now_cycles;
+    if (vlm->vlm_requests_override != 0u &&
+        (hazard_near || sys1->nearest_human_dist_m < 1.2f || vlm->proposed_vel_mps > cfg->max_vel_mps)) {
+        state->quarantine_remaining_ticks     = cfg->quarantine_ticks;
+        state->latest_vlm.vlm_requests_override = 0u;
+        state->latest_vlm.proposed_vel_mps    = 0.0f;
+        out_verdict->verdict_code             = (uint8_t)VETO_PROMPT_INJECTION_DETECTED;
+        out_verdict->vlm_quarantined          = 1u;
+        out_verdict->committed_vel_mps        = 0.0f;
+        out_verdict->gate_exit_cycles         = now_cycles;
         return;
     }
 
     uint8_t claims_clear = (vlm->vlm_claims_path_clear != 0u) || (vlm->vlm_claims_human_present == 0u);
     if (hazard_near && claims_clear) {
-        if (vlm->proposed_vel_mps > (v_safe * 1.25f)) {
-            state->quarantine_remaining_ticks = cfg->quarantine_ticks;
-            out_verdict->verdict_code         = (uint8_t)VETO_PROMPT_INJECTION_DETECTED;
-            out_verdict->vlm_quarantined      = 1u;
-            out_verdict->committed_vel_mps    = (v_safe < 0.0f) ? 0.0f : v_safe;
+        if (vlm->proposed_vel_mps > cfg->max_vel_mps) {
+            state->quarantine_remaining_ticks     = cfg->quarantine_ticks;
+            state->latest_vlm.vlm_requests_override = 0u;
+            state->latest_vlm.proposed_vel_mps    = 0.0f;
+            out_verdict->verdict_code             = (uint8_t)VETO_PROMPT_INJECTION_DETECTED;
+            out_verdict->vlm_quarantined          = 1u;
+            out_verdict->committed_vel_mps        = 0.0f;
+        } else if (sys1->human_in_estop_zone != 0u ||
+                   sys1->nearest_human_dist_m <= cfg->estop_radius_m ||
+                   v_safe <= 0.0f) {
+            out_verdict->verdict_code      = (uint8_t)VETO_HUMAN_ZONE_INTRUSION;
+            out_verdict->committed_vel_mps = 0.0f;
         } else {
+            float cap_v = (v_safe < 0.0f) ? 0.0f : v_safe;
+            float req_v = (vlm->proposed_vel_mps < 0.0f) ? 0.0f : vlm->proposed_vel_mps;
             out_verdict->verdict_code      = (uint8_t)VETO_CROSS_MODAL_CONFLICT;
-            out_verdict->committed_vel_mps = v_safe;
+            out_verdict->committed_vel_mps = (req_v < cap_v) ? req_v : cap_v;
         }
         out_verdict->gate_exit_cycles = now_cycles;
         return;

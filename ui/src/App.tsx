@@ -23,6 +23,10 @@ export default function App() {
     connected,
     paused,
     setPaused,
+    tracePlaying,
+    setTracePlaying,
+    playbackSpeed,
+    setPlaybackSpeed,
     history,
     latest,
     scrubIndex,
@@ -240,6 +244,10 @@ export default function App() {
           history={history}
           paused={paused}
           setPaused={setPaused}
+          tracePlaying={tracePlaying}
+          setTracePlaying={setTracePlaying}
+          playbackSpeed={playbackSpeed}
+          setPlaybackSpeed={setPlaybackSpeed}
           scrubIndex={scrubIndex}
           setScrubIndex={setScrubIndex}
           verifyResult={verifyResult}

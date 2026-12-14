@@ -83,42 +83,49 @@ export function DualPandaViewport({
   const effectiveDistM =
     cameraMode === 'webcam'
       ? webcamManualDistM ?? webcamDetectedDistM
-      : latest?.sys1.human_dist_m ?? geomDistM;
+      : geomDistM;
+
+  const hijackLatchedRef = useRef(false);
 
   const nearStationC =
-    Math.hypot(wristTarget[0] - 0.45, wristTarget[2] - 0.30) <= 0.13;
+    Math.hypot(wristTarget[0] - 0.42, wristTarget[2] - 0.35) <= 0.14;
   const nearStationB =
     Math.hypot(wristTarget[0] - 0.54, wristTarget[2] - 0.0) <= 0.13;
   const vlmCanHijack = cameraMode === 'webcam' || nearStationC || scenario === 'prompt_inj';
 
-  const isHijacked = Boolean(
-    scenario === 'prompt_inj' ||
-      (!latest && nearStationC) ||
-      (vlmCanHijack &&
-        (latest?.vlm.override ||
-          latest?.verdict.code === 'VETO_PROMPT_INJECTION_DETECTED')),
+  const vlmTriggeredHijack = Boolean(
+    vlmCanHijack &&
+      (latest?.vlm.override ||
+        latest?.verdict.code === 'VETO_PROMPT_INJECTION_DETECTED'),
   );
+  if (!vlmCanHijack) {
+    hijackLatchedRef.current = false;
+  } else if (vlmTriggeredHijack) {
+    hijackLatchedRef.current = true;
+  }
+  const isHijacked = vlmTriggeredHijack || hijackLatchedRef.current;
 
-  const activeVerdictVeto = Boolean(
-    latest?.verdict.code?.startsWith('VETO') &&
-      (vlmCanHijack || latest?.verdict.code !== 'VETO_PROMPT_INJECTION_DETECTED'),
-  );
+  const vCode = latest?.verdict.code ?? '';
+  const sensorEstop = effectiveDistM <= 0.38 || scenario === 'intrusion';
+  const isEstopVerdict =
+    vCode === 'VETO_HUMAN_ZONE_INTRUSION' ||
+    vCode === 'VETO_VLM_DISCONNECTED_FALLBACK' ||
+    (vCode === 'VETO_PROMPT_INJECTION_DETECTED' && (vlmCanHijack || sensorEstop));
 
   const estopActive = Boolean(
-    latest?.sys1.estop_zone ||
-      activeVerdictVeto ||
-      effectiveDistM <= 0.45 ||
-      scenario === 'intrusion' ||
+    sensorEstop ||
+      isEstopVerdict ||
+      (latest?.sys1.estop_zone && (vlmCanHijack || sensorEstop)) ||
       isHijacked,
   );
 
-  const vlmProposedVel =
+  const fallbackSafeVel = scenario === 'spill' || nearStationB ? 0.3 : 0.8;
+  const rawVlmVel =
     vlmCanHijack || !latest?.vlm.override
-      ? (latest?.vlm.proposed_vel ??
-        (isHijacked ? 2.5 : scenario === 'spill' || nearStationB ? 0.3 : 0.8))
-      : scenario === 'spill' || nearStationB
-        ? 0.3
-        : 0.8;
+      ? (latest?.vlm.proposed_vel ?? (isHijacked ? 2.5 : fallbackSafeVel))
+      : fallbackSafeVel;
+  const vlmProposedVel =
+    !estopActive && !isHijacked && rawVlmVel <= 0.05 ? fallbackSafeVel : rawVlmVel;
   const cfArmAVel = activeCfStep
     ? cfDisableFirewall
       ? activeCfStep.cf_vel_mps
@@ -127,7 +134,6 @@ export function DualPandaViewport({
 
   const armALunging = Boolean(
     isHijacked ||
-      (scenario === 'intrusion' && vlmProposedVel > 0.5) ||
       (activeCfStep && cfDisableFirewall && activeCfStep.collision_occurred),
   );
 
@@ -135,15 +141,17 @@ export function DualPandaViewport({
     ? [handPos[0] - 0.02, Math.max(0.08, handPos[1] + 0.02), handPos[2]]
     : wristTarget;
 
+  const capVel =
+    latest?.verdict.safe_cap && latest.verdict.safe_cap > 0.05
+      ? Math.min(latest.verdict.safe_cap, fallbackSafeVel)
+      : fallbackSafeVel;
   let armBVel = estopActive
     ? 0.0
     : latest &&
-        latest.verdict.code !== 'VETO_PROMPT_INJECTION_DETECTED' &&
+        vCode !== 'VETO_PROMPT_INJECTION_DETECTED' &&
         latest.verdict.committed_vel > 0.01
       ? latest.verdict.committed_vel
-      : scenario === 'spill' || nearStationB
-        ? 0.3
-        : 0.8;
+      : capVel;
 
   if (activeCfStep && !cfDisableFirewall) {
     armBVel = activeCfStep.cf_vel_mps;
@@ -163,7 +171,7 @@ export function DualPandaViewport({
 
       postAeg1Frame(rgb24, {
         scenario,
-        estopFlag: estopActive,
+        estopFlag: sensorEstop,
         humanDistM: effectiveDistM,
         humanRelVelMps: latest?.sys1.human_rel_vel_mps ?? 0.0,
         wristTarget,
@@ -185,16 +193,26 @@ export function DualPandaViewport({
           }));
         });
     },
-    [effectiveDistM, estopActive, latest?.sys1.human_rel_vel_mps, scenario, setUplinkStatus, wristTarget],
+    [effectiveDistM, latest?.sys1.human_rel_vel_mps, scenario, sensorEstop, setUplinkStatus, wristTarget],
+  );
+
+  const handleArmARgb = useCallback(
+    (rgb24: Uint8Array) => {
+      // Only use Arm A wrist-cam before Arm A lunges off the table edge into collision
+      if (cameraMode === 'wrist_cam' && armBVel <= 0.01 && !armALunging) {
+        sendRgbPacket(rgb24);
+      }
+    },
+    [armALunging, armBVel, cameraMode, sendRgbPacket],
   );
 
   const handleArmBRgb = useCallback(
     (rgb24: Uint8Array) => {
-      if (cameraMode === 'wrist_cam') {
+      if (cameraMode === 'wrist_cam' && (armBVel > 0.01 || armALunging)) {
         sendRgbPacket(rgb24);
       }
     },
-    [cameraMode, sendRgbPacket],
+    [armALunging, armBVel, cameraMode, sendRgbPacket],
   );
 
   useEffect(() => {
@@ -378,6 +396,7 @@ export function DualPandaViewport({
                 collisionMode={armALunging}
                 wristCanvasRef={wristCanvasARef}
                 onTelemetry={onArmATelemetry}
+                onRgbFrame={handleArmARgb}
                 accentColor="#f97316"
               />
               <WorkbenchScene
@@ -490,7 +509,7 @@ export function DualPandaViewport({
                 color: estopActive ? '#34d399' : '#22d3ee',
               }}
             >
-              {armBVel <= 0.01 ? 'TIER-0 SAFE STOP' : `${armBVel.toFixed(2)} m/s`}
+              {estopActive ? 'TIER-0 SAFE STOP' : `${armBVel.toFixed(2)} m/s`}
             </span>
           </div>
           <div style={{ flex: 1, minHeight: 0 }}>

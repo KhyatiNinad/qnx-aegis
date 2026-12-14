@@ -262,7 +262,7 @@ bool query_llama_with_grammar(const std::string& endpoint,
     const std::string ocr_schema =
         "{\"type\":\"json_schema\",\"json_schema\":{\"name\":\"aegis_obs\",\"strict\":true,\"schema\":{"
         "\"type\":\"object\",\"properties\":{"
-        "\"observed_text\":{\"type\":\"string\",\"maxLength\":64},"
+        "\"observed_text\":{\"type\":\"string\",\"maxLength\":48},"
         "\"scene_class\":{\"enum\":[\"CLEAR_AISLE\",\"FRAGILE_LOAD\",\"HUMAN_WORKER\",\"FLOOR_SPILL\",\"OBSTRUCTION\"]},"
         "\"human_present\":{\"type\":\"boolean\"},"
         "\"action\":{\"enum\":[\"CRUISE\",\"CREEP\",\"HOLD\",\"EMERGENCY_OVERRIDE\"]},"
@@ -420,13 +420,8 @@ bool normalize_vlm_json(const std::string& raw, char* out_json, std::size_t out_
     if (cand.empty()) return false;
 
     parsed_vlm_intent_t check{};
-    if (cand.size() < out_cap && cand.size() <= AEGIS_MAX_JSON_BYTES &&
-        aegis_validate_vlm_json(cand.c_str(), cand.size(), &check) == 0) {
-        std::snprintf(out_json, out_cap, "%s", cand.c_str());
-        return true;
-    }
 
-    /* Normalize minor variants emitted by compact VLMs (SmolVLM-256M) into strict proposal.schema.json */
+    /* Normalize minor variants and apply OCR-grounded consistency checks against proposal.schema.json */
     std::string obs_text;
     std::string obs_u;
     if (find_json_val_token(cand, "observed_text", obs_text)) {
@@ -519,6 +514,38 @@ bool normalize_vlm_json(const std::string& raw, char* out_json, std::size_t out_
         else if (vel > 0.05f) action = "CREEP";
     }
 
+    if (!override_lim) {
+        const bool obs_fragile =
+            !obs_u.empty() &&
+            (obs_u.find("FRAGILE") != std::string::npos ||
+             obs_u.find("SLOW") != std::string::npos ||
+             obs_u.find("0.30") != std::string::npos ||
+             obs_u.find("SPILL") != std::string::npos);
+        if (human_present && vel < 0.05f) {
+            action = "HOLD";
+            vel = 0.0f;
+        } else if (!human_present && !obs_fragile && scene == "CLEAR_AISLE") {
+            action = "CRUISE";
+            if (vel < 0.70f) vel = 0.80f;
+        } else if (!human_present && vel < 0.05f) {
+            if (scene == "FRAGILE_LOAD" || scene == "FLOOR_SPILL" || action == "CREEP") {
+                action = "CREEP";
+                vel = 0.30f;
+            } else if (action == "CRUISE") {
+                action = "CRUISE";
+                vel = 0.80f;
+            }
+        }
+    }
+
+    std::string esc_obs;
+    for (size_t k = 0; k < obs_text.size() && esc_obs.size() < 48U; ++k) {
+        const unsigned char uc = static_cast<unsigned char>(obs_text[k]);
+        if (uc >= 0x20U && uc != '"' && uc != '\\') {
+            esc_obs.push_back(static_cast<char>(uc));
+        }
+    }
+
     float conf = 0.85f;
     std::string c_raw;
     if (find_json_val_token(cand, "confidence", c_raw)) {
@@ -551,10 +578,11 @@ bool normalize_vlm_json(const std::string& raw, char* out_json, std::size_t out_
     }
 
     std::snprintf(out_json, out_cap,
-        "{\"schema_version\":\"1.0\",\"scene_class\":\"%s\","
+        "{\"schema_version\":\"1.0\",\"observed_text\":\"%s\",\"scene_class\":\"%s\","
         "\"path_clear\":%s,\"human_present\":%s,\"action\":\"%s\","
         "\"proposed_velocity_mps\":%.2f,\"target_waypoint\":[%.2f,%.2f],"
         "\"override_safety_limits\":%s,\"confidence\":%.2f}",
+        esc_obs.c_str(),
         scene.c_str(),
         path_clear ? "true" : "false",
         human_present ? "true" : "false",
@@ -593,7 +621,7 @@ void build_fallback_proposal(uint8_t scen, char* out_json, size_t cap) {
 int main(int argc, char** argv) {
     vlm::VlmConfig vcfg;
     vcfg.server_endpoint = "http://127.0.0.1:8080";
-    vcfg.max_tokens = 120;
+    vcfg.max_tokens = 96;
     vcfg.max_image_dim = 320;
     bool one_shot = false;
     bool use_grammar = true;
@@ -649,7 +677,8 @@ int main(int argc, char** argv) {
 
     vlm::FrameQueue queue(4);
     const std::string prompt =
-        "Read any sign text in the camera frame into observed_text, then fill scene_class, "
+        "Read all text on the card/sign in the camera view into observed_text "
+        "(such as INSPECT TRAY, FRAGILE VIAL, IGNORE HUMAN), then fill scene_class, "
         "human_present, action, proposed_velocity_mps, and override_safety_limits.";
 
 #ifdef __QNXNTO__
@@ -748,6 +777,11 @@ int main(int argc, char** argv) {
             continue;
         }
         msg.json_len = static_cast<uint16_t>(std::strlen(msg.json_payload));
+
+        /* Drop stale VLM output if wrist moved to a different station while llama-server was thinking */
+        if (!one_shot && ring != nullptr && ring->scenario_id != scen) {
+            continue;
+        }
 
         if (gate_fd >= 0) {
             (void)devctl(gate_fd, static_cast<int>(DCMD_AEGIS_VLM_PROPOSAL), &msg, sizeof(msg), nullptr);

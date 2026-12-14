@@ -111,9 +111,9 @@ export function WristCommander({
               pointerEvents: 'none',
             }}
           />
-          <StationMarker label="A" leftPct={toPctX(-0.32)} topPct={toPctY(0.42)} color="#22d3ee" />
+          <StationMarker label="A" leftPct={toPctX(-0.36)} topPct={toPctY(0.40)} color="#22d3ee" />
           <StationMarker label="B" leftPct={toPctX(0.0)} topPct={toPctY(0.54)} color="#f97316" />
-          <StationMarker label="C" leftPct={toPctX(0.30)} topPct={toPctY(0.45)} color="#eab308" />
+          <StationMarker label="C" leftPct={toPctX(0.35)} topPct={toPctY(0.42)} color="#eab308" />
 
           <div
             style={{
@@ -213,7 +213,7 @@ export function WristCommander({
                 HAND ({handPos[0].toFixed(2)},{handPos[2].toFixed(2)})
               </span>
               <div style={{ display: 'flex', gap: 2 }}>
-                <button disabled={disabled} onClick={() => onUpdateHandPos([0.74, 0.11, 0.30])} style={presetBtn}>Out</button>
+                <button disabled={disabled} onClick={() => onUpdateHandPos([0.84, 0.11, 0.34])} style={presetBtn}>Out</button>
                 <button disabled={disabled} onClick={() => onUpdateHandPos([0.56, 0.11, 0.22])} style={presetBtn}>Edge</button>
                 <button disabled={disabled} onClick={() => onUpdateHandPos([0.46, 0.11, 0.14])} style={presetBtn}>In</button>
               </div>
@@ -223,7 +223,7 @@ export function WristCommander({
                 type="range"
                 disabled={disabled}
                 min={0.28}
-                max={0.78}
+                max={0.86}
                 step={0.01}
                 value={handPos[0]}
                 style={{ width: '100%' }}
@@ -233,7 +233,7 @@ export function WristCommander({
                 type="range"
                 disabled={disabled}
                 min={-0.34}
-                max={0.34}
+                max={0.36}
                 step={0.01}
                 value={handPos[2]}
                 style={{ width: '100%' }}

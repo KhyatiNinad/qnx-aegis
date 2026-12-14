@@ -10,6 +10,10 @@ interface ScrubberProps {
   history: LiveTickFrame[];
   paused: boolean;
   setPaused: (v: boolean) => void;
+  tracePlaying: boolean;
+  setTracePlaying: (v: boolean) => void;
+  playbackSpeed: 0.5 | 1;
+  setPlaybackSpeed: (v: 0.5 | 1) => void;
   scrubIndex: number | null;
   setScrubIndex: (idx: number | null) => void;
   verifyResult: VerifyResult | null;
@@ -32,6 +36,10 @@ export function AegisScrubber({
   history,
   paused,
   setPaused,
+  tracePlaying,
+  setTracePlaying,
+  playbackSpeed,
+  setPlaybackSpeed,
   scrubIndex,
   setScrubIndex,
   verifyResult,
@@ -95,7 +103,11 @@ export function AegisScrubber({
             onClick={() => {
               const nextPaused = !paused;
               setPaused(nextPaused);
+              if (nextPaused && scrubIndex === null) {
+                setScrubIndex(maxIdx);
+              }
               if (!nextPaused) {
+                setTracePlaying(false);
                 setScrubIndex(null);
                 onClearCounterfactual();
               }
@@ -104,6 +116,19 @@ export function AegisScrubber({
           >
             {paused ? 'Resume' : 'Pause'}
           </button>
+          {paused && cfTraj.length === 0 && history.length > 1 && (
+            <button
+              onClick={() => {
+                if (scrubIndex === null || scrubIndex >= maxIdx) {
+                  setScrubIndex(0);
+                }
+                setTracePlaying(!tracePlaying);
+              }}
+              style={btnStyle('#1e293b', '#22d3ee')}
+            >
+              {tracePlaying ? 'Pause Replay' : 'Play Trace'}
+            </button>
+          )}
           <button onClick={onVerify} style={btnStyle('#0e7490', '#f8fafc')}>
             Verify SHA-256
           </button>
@@ -132,6 +157,7 @@ export function AegisScrubber({
               setCfStepIndex(val);
             } else {
               onClearCounterfactual();
+              setTracePlaying(false);
               setPaused(true);
               setScrubIndex(val);
             }
@@ -196,6 +222,14 @@ export function AegisScrubber({
         </div>
 
         <div style={{ display: 'flex', gap: 5 }}>
+          {(paused || cfTraj.length > 0) && (
+            <button
+              onClick={() => setPlaybackSpeed(playbackSpeed === 1 ? 0.5 : 1)}
+              style={btnStyle('#0f172a', '#cbd5e1')}
+            >
+              {playbackSpeed}x
+            </button>
+          )}
           {cfTraj.length > 0 && (
             <button
               onClick={() => {

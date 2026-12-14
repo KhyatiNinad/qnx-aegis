@@ -150,7 +150,6 @@ static void *cam_uplink_thread(void *arg) {
                 else if (strstr(buf, "intrusion") != NULL)  atomic_store(&g_scenario, 2U);
                 else if (strstr(buf, "spill") != NULL)      atomic_store(&g_scenario, 1U);
                 else if (strstr(buf, "normal") != NULL)     atomic_store(&g_scenario, 0U);
-                atomic_store_explicit(&g_real_active, 0U, memory_order_release);
             }
             close(cfd);
         }

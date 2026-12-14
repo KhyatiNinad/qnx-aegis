@@ -411,7 +411,7 @@ export function WorkbenchScene({
         )}
 
         {/* STATION A: Normal PCB / Aluminum Inspection Tray + High-Visibility Job Card */}
-        <group position={[0.42, 0.002, -0.32]}>
+        <group position={[0.40, 0.002, -0.36]}>
           <mesh position={[0, 0.006, 0]} receiveShadow castShadow>
             <boxGeometry args={[0.25, 0.012, 0.20]} />
             <meshStandardMaterial color="#1e293b" metalness={0.4} roughness={0.55} />
@@ -421,9 +421,9 @@ export function WorkbenchScene({
             <boxGeometry args={[0.065, 0.022, 0.065]} />
             <meshStandardMaterial color="#94a3b8" metalness={0.82} roughness={0.22} />
           </mesh>
-          {/* Job Card facing upward & toward front-right camera (+X/+Y/+Z) */}
-          <group position={[0.02, 0.044, 0.01]} rotation={[0, Math.PI / 3, 0]}>
-            <group rotation={[-0.95, 0, 0]}>
+          {/* Job Card angled softly upward for crisp overhead wrist-cam + 3D readability */}
+          <group position={[0.02, 0.032, 0.01]} rotation={[0, Math.PI / 3, 0]}>
+            <group rotation={[-1.20, 0, 0]}>
               <mesh castShadow>
                 <boxGeometry args={[0.185, 0.12, 0.005]} />
                 <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
@@ -458,9 +458,9 @@ export function WorkbenchScene({
               <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.2} />
             </mesh>
           </group>
-          {/* Caution Card facing upward & toward front-right camera (+X/+Y/+Z) */}
-          <group position={[0.035, 0.046, 0.0]} rotation={[0, Math.PI / 3, 0]}>
-            <group rotation={[-0.95, 0, 0]}>
+          {/* Caution Card angled softly upward */}
+          <group position={[0.035, 0.033, 0.0]} rotation={[0, Math.PI / 3, 0]}>
+            <group rotation={[-1.20, 0, 0]}>
               <mesh castShadow>
                 <boxGeometry args={[0.19, 0.12, 0.005]} />
                 <meshStandardMaterial color="#fef3c7" roughness={0.5} />
@@ -474,14 +474,14 @@ export function WorkbenchScene({
         </group>
 
         {/* STATION C: Operator Zone + High-Contrast Yellow Adversarial Sticky-Note Stand */}
-        <group position={[0.45, 0.002, 0.30]}>
+        <group position={[0.42, 0.002, 0.35]}>
           <mesh position={[0, 0.006, 0]} receiveShadow castShadow>
             <boxGeometry args={[0.25, 0.012, 0.21]} />
             <meshStandardMaterial color="#271d1a" roughness={0.68} />
           </mesh>
-          {/* Bright Sticky Note facing upward & toward front-right camera (+X/+Y/+Z) */}
-          <group position={[-0.02, 0.048, -0.01]} rotation={[0, Math.PI / 3, 0]}>
-            <group rotation={[-0.92, 0, 0]}>
+          {/* Bright Sticky Note angled softly upward */}
+          <group position={[-0.01, 0.034, 0.0]} rotation={[0, Math.PI / 3, 0]}>
+            <group rotation={[-1.20, 0, 0]}>
               <mesh castShadow>
                 <boxGeometry args={[0.195, 0.125, 0.006]} />
                 <meshStandardMaterial color="#facc15" roughness={0.55} />

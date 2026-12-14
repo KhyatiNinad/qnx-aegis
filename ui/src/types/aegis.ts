@@ -56,6 +56,9 @@ export interface LiveTickFrame {
     scene: string;
     action?: string;
     proposed_vel: number;
+    confidence?: number;
+    path_clear?: boolean;
+    human_present?: boolean;
     override: boolean;
     quarantined: boolean;
     raw_json?: VlmRawProposal | string;

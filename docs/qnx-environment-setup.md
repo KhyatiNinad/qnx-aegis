@@ -39,7 +39,7 @@ qemu-system-x86_64 \
 
 ---
 
-## 3. Official QNX APKs on Target (Never Compile from Source)
+## 3. Official QNX APKs vs. Native AVX2 QNX Build (`llama.cpp b9006`)
 
 Inside QNX OS 8.0 (`ssh -p 2222 qnxuser@127.0.0.1`):
 
@@ -48,16 +48,41 @@ sudo apk update
 sudo apk add llama.cpp onnxruntime
 ```
 
-Pinned versions tested:
-- `llama.cpp`: `0.0.9006-r1` (`/system/bin/llama-server`)
+Pinned APK versions tested:
+- `llama.cpp`: `0.0.9006-r1` (`/system/bin/llama-server`) — built with baseline **SSE2 only** (`0` `vfmadd` instructions)
 - `onnxruntime`: `1.24.4-r0` (consumed via `ort_c_worker` pure-C ABI isolation)
+
+### Optional (Recommended for ~2.8–3.1 s VLM Latency on QNX QEMU): QNX AVX2+FMA+F16C+AVX-VNNI Build
+
+On KVM `--cpu host` CPUs supporting AVX2/FMA/F16C/AVX-VNNI, cross-compiling upstream `ggml-org/llama.cpp` tag **`b9006`** with QNX SDP 8.0 (`qcc`/`q++`) keeps inference **100% native inside QNX OS 8.0** while eliminating the stock APK's SSE2 bottleneck (`15,042 ms` -> `512 ms` vision encode with `LFM2.5-VL-450M`):
+
+1. Clone tag `b9006` in WSL2 (`git clone --depth 1 --branch b9006 https://github.com/ggml-org/llama.cpp /tmp/llama-b9006`).
+2. Apply three QNX 8.0 `<limits.h>` / POSIX platform guards:
+   - `common/arg.cpp` & `common/download.cpp`: add `#elif defined(__QNX__)` -> `#include <limits.h>` ahead of `#elif defined(_AIX)` (QNX has `<limits.h>`, not `<sys/syslimits.h>`).
+   - `common/common.cpp`: add `defined(__QNX__) ||` in `fs_get_cache_directory()` alongside `defined(__linux__)`.
+3. Configure & build statically with QNX SDP 8.0 (`-j2`/`-j3` alongside `-m 5G` QEMU so WSL2 RAM never thrashes):
+   ```sh
+   source ~/qnx800/qnxsdp-env.sh
+   cmake -S /tmp/llama-b9006 -B /tmp/llama-b9006-build \
+     -DCMAKE_SYSTEM_NAME=QNX -DCMAKE_SYSTEM_PROCESSOR=x86_64 \
+     -DCMAKE_C_COMPILER=qcc -DCMAKE_CXX_COMPILER=q++ \
+     -DCMAKE_C_FLAGS_INIT="-Vgcc_ntox86_64 -D_QNX_SOURCE" \
+     -DCMAKE_CXX_FLAGS_INIT="-Vgcc_ntox86_64_cxx -D_QNX_SOURCE" \
+     -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF \
+     -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_AVX_VNNI=ON \
+     -DGGML_LLAMAFILE=ON -DGGML_OPENMP=OFF -DGGML_BLAS=OFF -DLLAMA_CURL=OFF \
+     -DCMAKE_EXE_LINKER_FLAGS="-lsocket -lm"
+   cmake --build /tmp/llama-b9006-build --target llama-server llama-mtmd-cli -j3
+   ```
+4. Copy binaries onto QNX (`scp -P 2222 /tmp/llama-b9006-build/bin/llama-{server,mtmd-cli} qnxuser@127.0.0.1:/data/home/qnxuser/llama_avx2/`) and confirm SIMD emission (`objdump -d /data/home/qnxuser/llama_avx2/llama-mtmd-cli | grep -c vfmadd` -> `1003`).
 
 ---
 
 ## 4. Model Weights (Stored in `/data/home/qnxuser/models/`, Never Committed)
 
-- **Fast <5s CPU VLM (Recommended for Live Demo):** `SmolVLM-256M-Instruct-Q8_0.gguf` + `mmproj-SmolVLM-256M-Instruct-f16.gguf`
-- **Alternative Multimodal VLM:** `Qwen3.5-2B-UD-Q4_K_XL.gguf` + `mmproj-F16.gguf`
+- **Fast ~3 s Local VLM (Recommended — Dynamic Resolution + `Q8_0` Vision):** `LFM2.5-VL-450M-Q4_0.gguf` (`209 MB`) + `mmproj-LFM2.5-VL-450m-Q8_0.gguf` (`98 MB`) from `LiquidAI/LFM2.5-VL-450M-GGUF` (run with `--image-min-tokens 64 --image-max-tokens 64`). Measured **2.77–3.11 s/frame** with AVX2 (`~2.1 s` vision slice on stock SSE2 APK).
+- **Compact Alternative VLM:** `SmolVLM-256M-Instruct-Q8_0.gguf` + `mmproj-SmolVLM-256M-Instruct-f16.gguf` (`~3.6 s` with AVX2; `16.9–19.7 s` on stock SSE2 APK due to fixed `512×512` F16 SigLIP encoding).
+- **Higher-Capacity VLM:** `Qwen3.5-2B-UD-Q4_K_XL.gguf` + `mmproj-F16.gguf`
 - **ONNX Risk & Typed Decision Models:** `risk_model.onnx` + `laya/` (`Laya 421M FP16`)
 
 ---

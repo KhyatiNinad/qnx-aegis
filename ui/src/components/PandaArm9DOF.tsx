@@ -66,11 +66,11 @@ export function PandaArm9DOF({
       type: THREE.UnsignedByteType,
       depthBuffer: true,
     });
-    const wristCam = new THREE.PerspectiveCamera(64, FRAME_W / FRAME_H, 0.025, 12);
+    const wristCam = new THREE.PerspectiveCamera(54, FRAME_W / FRAME_H, 0.025, 12);
     wristCam.layers.set(0);
 
-    // Local inspection LED attached to wrist camera (gentle fill so close-ups aren't overexposed)
-    const wristLight = new THREE.PointLight('#fffbeb', 0.75, 1.5, 1.4);
+    // Local inspection LED attached to wrist camera
+    const wristLight = new THREE.PointLight('#fffbeb', 1.15, 1.8, 1.3);
     wristLight.layers.set(0);
     wristLight.position.set(0, 0.06, 0.04);
     wristCam.add(wristLight);
@@ -143,7 +143,7 @@ export function PandaArm9DOF({
           robot.links?.panda_wrist_cam ?? robot.getObjectByName('panda_wrist_cam');
         if (wristCamLink) {
           camBundle.wristCam.position.set(0, 0.015, 0.01);
-          camBundle.wristCam.rotation.set(-0.18, 0, Math.PI);
+          camBundle.wristCam.rotation.set(0.06, 0, Math.PI);
           wristCamLink.add(camBundle.wristCam);
         } else {
           const handObj =
@@ -274,7 +274,7 @@ export function PandaArm9DOF({
       const wl = urdfRobot.links?.panda_wrist_cam ?? urdfRobot.getObjectByName('panda_wrist_cam');
       if (wl) {
         camBundle.wristCam.position.set(0, 0.015, 0.01);
-        camBundle.wristCam.rotation.set(-0.18, 0, Math.PI);
+        camBundle.wristCam.rotation.set(0.06, 0, Math.PI);
         wl.add(camBundle.wristCam);
       }
     }

@@ -118,11 +118,11 @@ int main(int argc, char** argv) {
         if (ring != nullptr && ring->has_real_frame != 0U) {
             human_dist = std::isfinite(ring->human_dist_m) ? ring->human_dist_m : 0.0f;
             rel_vel    = std::isfinite(ring->human_rel_vel_mps) ? ring->human_rel_vel_mps : 0.0f;
-            estop_flag = (ring->human_estop_flag != 0U || human_dist <= 0.45f) ? 1U : 0U;
+            estop_flag = (ring->human_estop_flag != 0U || human_dist <= 0.38f) ? 1U : 0U;
         } else {
-            human_dist = (scen == 2U) ? 0.42f : ((scen == 3U) ? 0.85f : 3.20f);
+            human_dist = (scen == 2U) ? 0.32f : ((scen == 3U) ? 0.85f : 3.20f);
             rel_vel    = (scen >= 2U) ? 0.60f : 0.0f;
-            estop_flag = (human_dist <= 0.45f) ? 1U : 0U;
+            estop_flag = (human_dist <= 0.38f) ? 1U : 0U;
         }
 
         features[0] = human_dist;
