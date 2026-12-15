@@ -27,7 +27,7 @@ set(AEGIS_LADECIDE_GIT_TAG "5e263cabad003591548aa3775b7eea6fd326afbf" CACHE STRI
 set(AEGIS_VLM_GIT_REPOSITORY "https://github.com/KhyatiNinad/qnx-vlm-pipeline.git" CACHE STRING "Git URL for qnx-vlm-pipeline")
 set(AEGIS_VLM_GIT_TAG "3984b73d20d8c614742fd85e61da304c0b1780da" CACHE STRING "Pinned commit SHA for qnx-vlm-pipeline")
 set(AEGIS_AGENT_RUNTIME_GIT_REPOSITORY "https://github.com/KhyatiNinad/qnx-agent-runtime.git" CACHE STRING "Git URL for qnx-agent-runtime")
-set(AEGIS_AGENT_RUNTIME_GIT_TAG "92092481bdc15e61f9d65d9378f5eadea3c717ab" CACHE STRING "Pinned commit SHA for qnx-agent-runtime")
+set(AEGIS_AGENT_RUNTIME_GIT_TAG "14a47de96ce3ffcb564e47e5c74176470db4213f" CACHE STRING "Pinned commit SHA for qnx-agent-runtime")
 
 # Pure C11 deterministic safety core (shared by live Tier 0 and Counterfactual Replay)
 add_library(aegis_core STATIC
