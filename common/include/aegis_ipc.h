@@ -66,6 +66,24 @@ typedef enum {
     DOMAIN_MEDICAL_INTERLOCK = 3
 } aegis_domain_t;
 
+/* Domain-specific telemetry extensions (packed into sys1_telemetry_t) */
+typedef struct {
+    float ego_speed_mps;
+    float lead_gap_m;
+    float rel_speed_mps;
+} aegis_automotive_telemetry_t;
+
+typedef struct {
+    float heart_rate_bpm;
+    float spo2_pct;
+    float patient_weight_kg;
+} aegis_medical_telemetry_t;
+
+typedef struct {
+    float wrist_target[3];          /* 3D wrist target [x, y, z] meters */
+    float hand_pos[3];              /* 3D human hand [x, y, z] meters */
+} aegis_robotics_telemetry_t;
+
 /* Tier 1: Language-Immune Grounding Vector (Sent at 100 Hz) — 96 bytes */
 typedef struct {
     uint64_t capture_cycles;        /* QNX ClockCycles() at sensor capture */
@@ -79,15 +97,75 @@ typedef struct {
     float    human_rel_vel_mps;     /* Positive = closing speed */
     float    nearest_obstacle_m;
     float    obstacle_occ_prob;     /* 0.0 - 1.0 occupancy confidence */
-    /* Cross-domain generic telemetry slots (Auto/Medical cartridges) */
+    /* Cross-domain generic telemetry slots (accessed via domain helpers below) */
     float    aux_metric_a;          /* Auto: Ego speed / Med: Heart rate BPM */
     float    aux_metric_b;          /* Auto: Lead gap m / Med: SpO2 % */
     float    aux_metric_c;          /* Auto: Rel speed / Med: Patient weight kg */
-    float    wrist_target[3];       /* 3D wrist target [x, y, z] meters */
-    float    hand_pos[3];           /* 3D human hand [x, y, z] meters */
+    float    wrist_target[3];       /* Robotics 3D wrist target [x, y, z] meters */
+    float    hand_pos[3];           /* Robotics 3D human hand [x, y, z] meters */
     uint8_t  human_in_estop_zone;   /* Hard boolean from System 1 detector */
     uint8_t  reserved[7];
 } sys1_telemetry_t;
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(sizeof(sys1_telemetry_t) == 96, "sys1_telemetry_t must be exactly 96 bytes");
+#endif
+
+static inline void aegis_sys1_set_automotive(sys1_telemetry_t *sys1, const aegis_automotive_telemetry_t *ext) {
+    if (sys1 != NULL && ext != NULL) {
+        sys1->aux_metric_a = ext->ego_speed_mps;
+        sys1->aux_metric_b = ext->lead_gap_m;
+        sys1->aux_metric_c = ext->rel_speed_mps;
+    }
+}
+
+static inline aegis_automotive_telemetry_t aegis_sys1_get_automotive(const sys1_telemetry_t *sys1) {
+    aegis_automotive_telemetry_t ext = {0.0f, 0.0f, 0.0f};
+    if (sys1 != NULL) {
+        ext.ego_speed_mps = sys1->aux_metric_a;
+        ext.lead_gap_m    = sys1->aux_metric_b;
+        ext.rel_speed_mps = sys1->aux_metric_c;
+    }
+    return ext;
+}
+
+static inline void aegis_sys1_set_medical(sys1_telemetry_t *sys1, const aegis_medical_telemetry_t *ext) {
+    if (sys1 != NULL && ext != NULL) {
+        sys1->aux_metric_a = ext->heart_rate_bpm;
+        sys1->aux_metric_b = ext->spo2_pct;
+        sys1->aux_metric_c = ext->patient_weight_kg;
+    }
+}
+
+static inline aegis_medical_telemetry_t aegis_sys1_get_medical(const sys1_telemetry_t *sys1) {
+    aegis_medical_telemetry_t ext = {0.0f, 0.0f, 0.0f};
+    if (sys1 != NULL) {
+        ext.heart_rate_bpm    = sys1->aux_metric_a;
+        ext.spo2_pct          = sys1->aux_metric_b;
+        ext.patient_weight_kg = sys1->aux_metric_c;
+    }
+    return ext;
+}
+
+static inline void aegis_sys1_set_robotics(sys1_telemetry_t *sys1, const aegis_robotics_telemetry_t *ext) {
+    if (sys1 != NULL && ext != NULL) {
+        for (int i = 0; i < 3; ++i) {
+            sys1->wrist_target[i] = ext->wrist_target[i];
+            sys1->hand_pos[i]     = ext->hand_pos[i];
+        }
+    }
+}
+
+static inline aegis_robotics_telemetry_t aegis_sys1_get_robotics(const sys1_telemetry_t *sys1) {
+    aegis_robotics_telemetry_t ext = {{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+    if (sys1 != NULL) {
+        for (int i = 0; i < 3; ++i) {
+            ext.wrist_target[i] = sys1->wrist_target[i];
+            ext.hand_pos[i]     = sys1->hand_pos[i];
+        }
+    }
+    return ext;
+}
 
 /* Tier 2: Untrusted VLM Proposal Envelope */
 typedef struct {

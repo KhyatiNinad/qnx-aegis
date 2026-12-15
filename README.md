@@ -35,6 +35,17 @@ Deploying Vision-Language Models (VLMs) on physical machines introduces two fata
 
 ---
 
+## How Developers Can Use `QNX-Aegis`
+
+`QNX-Aegis` is structured so you can adopt either the **standalone C11 safety library** or the **full QNX OS 8.0 starter template**:
+
+- **As a C11 Library (`qnx_aegis::aegis_core`):** Embed or install the zero-malloc deterministic safety core (`aegis_eval_tick()`, `aegis_validate_vlm_json()`, `aegis_policy_parse_json()`, `aegis_record_verify_chain()`, `aegis_run_counterfactual()`, and domain-typed telemetry helpers for Robotics, Automotive RSS, and Medical) into any existing C/C++ controller via `find_package(qnx_aegis)` or `FetchContent`.
+- **As a Starter Template:** Clone the full Tri-Tier QNX OS 8.0 runtime (`/dev/aegis_gate`, `/dev/aegis_recorder`, `sys1_reflex`, `vlm_advisor`, `aegis_agent`, and the React + Three.js 3D Forensic Console). Upstream dependencies (`qnx-vlm-pipeline`, `qnx-decision-inference`, `qnx-agent-runtime`) are resolved from `deps/` submodules or fetched automatically from GitHub via `FetchContent`.
+
+See **[`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md)** for step-by-step library integration (`find_package` / `FetchContent`), starter-template customization, and domain cartridge authoring.
+
+---
+
 ## Composable Ecosystem Architecture
 
 Rather than reinventing VLM transport, decision inference, or runtime assurance, `qnx-aegis` integrates three foundational QNX OS 8.0 repositories via `deps/` submodules:

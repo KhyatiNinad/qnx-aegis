@@ -11,12 +11,23 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+include(FetchContent)
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 find_package(Threads REQUIRED)
 
 option(AEGIS_BUILD_TESTS "Build QNX-Aegis unit and integration tests" ON)
 option(AEGIS_WITH_LADECIDE "Link libladecide from qnx-decision-inference" ON)
 option(AEGIS_WITH_VLM_PIPELINE "Link vlm_core from qnx-vlm-pipeline" ON)
 option(AEGIS_WITH_AGENT_RUNTIME "Link qnx-agent-runtime (agentd/agent-gwd/actuard)" ON)
+option(AEGIS_FETCH_DEPS "Fetch missing dependencies from GitHub via FetchContent when deps/ is absent" ON)
+
+set(AEGIS_LADECIDE_GIT_REPOSITORY "https://github.com/KhyatiNinad/qnx-decision-inference.git" CACHE STRING "Git URL for qnx-decision-inference")
+set(AEGIS_LADECIDE_GIT_TAG "main" CACHE STRING "Git tag/branch/SHA for qnx-decision-inference")
+set(AEGIS_VLM_GIT_REPOSITORY "https://github.com/KhyatiNinad/qnx-vlm-pipeline.git" CACHE STRING "Git URL for qnx-vlm-pipeline")
+set(AEGIS_VLM_GIT_TAG "main" CACHE STRING "Git tag/branch/SHA for qnx-vlm-pipeline")
+set(AEGIS_AGENT_RUNTIME_GIT_REPOSITORY "https://github.com/KhyatiNinad/qnx-agent-runtime.git" CACHE STRING "Git URL for qnx-agent-runtime")
+set(AEGIS_AGENT_RUNTIME_GIT_TAG "main" CACHE STRING "Git tag/branch/SHA for qnx-agent-runtime")
 
 # Pure C11 deterministic safety core (shared by live Tier 0 and Counterfactual Replay)
 add_library(aegis_core STATIC
@@ -24,11 +35,12 @@ add_library(aegis_core STATIC
     common/src/jsmn_validator.c
     common/src/aegis_core.c
 )
+add_library(qnx_aegis::aegis_core ALIAS aegis_core)
 
 target_include_directories(aegis_core
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/common/include>
-        $<INSTALL_INTERFACE:include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|QCC")
@@ -37,13 +49,21 @@ endif()
 
 target_link_libraries(aegis_core PUBLIC m)
 
-# 1. Resolve qnx-decision-inference (deps/ or sibling ../entry-03-decision-inference)
+# 1. Resolve qnx-decision-inference (deps/ submodule or GitHub FetchContent)
 set(_HAS_LADECIDE OFF)
 if(AEGIS_WITH_LADECIDE)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/deps/qnx-decision-inference/libladecide/CMakeLists.txt")
         set(_LADECIDE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/deps/qnx-decision-inference/libladecide")
-    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../entry-03-decision-inference/libladecide/CMakeLists.txt")
-        set(_LADECIDE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../entry-03-decision-inference/libladecide")
+    elseif(AEGIS_FETCH_DEPS)
+        FetchContent_Declare(
+            qnx_decision_inference_ext
+            GIT_REPOSITORY "${AEGIS_LADECIDE_GIT_REPOSITORY}"
+            GIT_TAG "${AEGIS_LADECIDE_GIT_TAG}"
+        )
+        FetchContent_Populate(qnx_decision_inference_ext)
+        if(EXISTS "${qnx_decision_inference_ext_SOURCE_DIR}/libladecide/CMakeLists.txt")
+            set(_LADECIDE_ROOT "${qnx_decision_inference_ext_SOURCE_DIR}/libladecide")
+        endif()
     endif()
     if(DEFINED _LADECIDE_ROOT)
         add_subdirectory("${_LADECIDE_ROOT}" qnx_ladecide_build EXCLUDE_FROM_ALL)
@@ -51,13 +71,21 @@ if(AEGIS_WITH_LADECIDE)
     endif()
 endif()
 
-# 2. Resolve qnx-vlm-pipeline (deps/ or sibling ../entry-04-vlm-pipeline)
+# 2. Resolve qnx-vlm-pipeline (deps/ submodule or GitHub FetchContent)
 set(_HAS_VLM_PIPELINE OFF)
 if(AEGIS_WITH_VLM_PIPELINE)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/deps/qnx-vlm-pipeline/CMakeLists.txt")
         set(_VLM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/deps/qnx-vlm-pipeline")
-    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../entry-04-vlm-pipeline/CMakeLists.txt")
-        set(_VLM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../entry-04-vlm-pipeline")
+    elseif(AEGIS_FETCH_DEPS)
+        FetchContent_Declare(
+            qnx_vlm_pipeline_ext
+            GIT_REPOSITORY "${AEGIS_VLM_GIT_REPOSITORY}"
+            GIT_TAG "${AEGIS_VLM_GIT_TAG}"
+        )
+        FetchContent_Populate(qnx_vlm_pipeline_ext)
+        if(EXISTS "${qnx_vlm_pipeline_ext_SOURCE_DIR}/CMakeLists.txt")
+            set(_VLM_DIR "${qnx_vlm_pipeline_ext_SOURCE_DIR}")
+        endif()
     endif()
     if(DEFINED _VLM_DIR)
         set(QNX_VLM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -66,13 +94,21 @@ if(AEGIS_WITH_VLM_PIPELINE)
     endif()
 endif()
 
-# 3. Resolve qnx-agent-runtime (deps/ or sibling ../entry-05-agent-runtime)
+# 3. Resolve qnx-agent-runtime (deps/ submodule or GitHub FetchContent)
 set(_HAS_AGENT_RUNTIME OFF)
 if(AEGIS_WITH_AGENT_RUNTIME)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/deps/qnx-agent-runtime/CMakeLists.txt")
         set(_AR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/deps/qnx-agent-runtime")
-    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../entry-05-agent-runtime/CMakeLists.txt")
-        set(_AR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../entry-05-agent-runtime")
+    elseif(AEGIS_FETCH_DEPS)
+        FetchContent_Declare(
+            qnx_agent_runtime_ext
+            GIT_REPOSITORY "${AEGIS_AGENT_RUNTIME_GIT_REPOSITORY}"
+            GIT_TAG "${AEGIS_AGENT_RUNTIME_GIT_TAG}"
+        )
+        FetchContent_Populate(qnx_agent_runtime_ext)
+        if(EXISTS "${qnx_agent_runtime_ext_SOURCE_DIR}/CMakeLists.txt")
+            set(_AR_DIR "${qnx_agent_runtime_ext_SOURCE_DIR}")
+        endif()
     endif()
     if(DEFINED _AR_DIR)
         add_subdirectory("${_AR_DIR}" qnx_agent_runtime_build EXCLUDE_FROM_ALL)
@@ -125,6 +161,33 @@ if(_HAS_AGENT_RUNTIME)
         target_link_libraries(aegis_agent PRIVATE slog2 socket)
     endif()
 endif()
+
+# Install & Export aegis_core as find_package(qnx_aegis) -> qnx_aegis::aegis_core
+install(TARGETS aegis_core EXPORT qnx_aegisTargets
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+)
+install(DIRECTORY common/include/ DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+install(EXPORT qnx_aegisTargets
+    FILE qnx_aegisTargets.cmake
+    NAMESPACE qnx_aegis::
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/qnx_aegis"
+)
+configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/qnx_aegisConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/qnx_aegisConfig.cmake"
+    INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/qnx_aegis"
+)
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/qnx_aegisConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+)
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/qnx_aegisConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/qnx_aegisConfigVersion.cmake"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/qnx_aegis"
+)
 
 if(AEGIS_BUILD_TESTS)
     enable_testing()

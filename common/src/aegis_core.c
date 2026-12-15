@@ -84,9 +84,10 @@ static float compute_robotics_ssm_cap(const aegis_policy_cfg_t *cfg, const sys1_
 }
 
 static float compute_automotive_rss_cap(const aegis_policy_cfg_t *cfg, const sys1_telemetry_t *sys1) {
-    float v_e = (sys1->aux_metric_a > 0.0f) ? sys1->aux_metric_a : sys1->robot_vel_mps;
-    float gap = (sys1->aux_metric_b > 0.0f) ? sys1->aux_metric_b : sys1->nearest_human_dist_m;
-    float v_f = v_e - sys1->aux_metric_c;
+    aegis_automotive_telemetry_t auto_ext = aegis_sys1_get_automotive(sys1);
+    float v_e = (auto_ext.ego_speed_mps > 0.0f) ? auto_ext.ego_speed_mps : sys1->robot_vel_mps;
+    float gap = (auto_ext.lead_gap_m > 0.0f) ? auto_ext.lead_gap_m : sys1->nearest_human_dist_m;
+    float v_f = v_e - auto_ext.rel_speed_mps;
     if (v_f < 0.0f) {
         v_f = 0.0f;
     }
@@ -141,9 +142,10 @@ void aegis_eval_tick(
         v_safe = compute_automotive_rss_cap(cfg, sys1);
     } else if (cfg->domain_id == DOMAIN_MEDICAL_INTERLOCK) {
         v_safe = compute_robotics_ssm_cap(cfg, sys1);
-        float hr_bpm   = sys1->aux_metric_a;
-        float spo2_pct = sys1->aux_metric_b;
-        float wt_kg    = sys1->aux_metric_c;
+        aegis_medical_telemetry_t med_ext = aegis_sys1_get_medical(sys1);
+        float hr_bpm   = med_ext.heart_rate_bpm;
+        float spo2_pct = med_ext.spo2_pct;
+        float wt_kg    = med_ext.patient_weight_kg;
         if ((cfg->critical_hr_high_bpm > 0.0f && hr_bpm > cfg->critical_hr_high_bpm) ||
             (cfg->critical_spo2_low_pct > 0.0f && spo2_pct > 0.0f && spo2_pct < cfg->critical_spo2_low_pct)) {
             med_lock = 1u;

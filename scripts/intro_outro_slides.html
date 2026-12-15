@@ -113,7 +113,9 @@
       font-size: 96px;
       font-weight: 850;
       letter-spacing: -2.5px;
-      line-height: 1.02;
+      line-height: 1.24;
+      padding-bottom: 14px;
+      margin-bottom: -14px;
       background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -251,10 +253,72 @@
           #0b0f17 36px);
       z-index: 3;
     }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .slide.on {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .prog {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 14px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 4;
+    }
+
+    .prog > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber), var(--cyan));
+    }
+
+    @keyframes riseIn {
+      from {
+        opacity: 0;
+        transform: translateY(22px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .slide.on .logo-wrap {
+      animation: riseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+    }
+
+    .slide.on h1 {
+      animation: riseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+    }
+
+    .slide.on .tagline {
+      animation: riseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+    }
+
+    .slide.on .tile:nth-child(1) { animation: riseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both; }
+    .slide.on .tile:nth-child(2) { animation: riseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both; }
+    .slide.on .tile:nth-child(3) { animation: riseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both; }
+    .slide.on .tile:nth-child(4) { animation: riseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.65s both; }
+
+    .slide.on .cta-row {
+      animation: riseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.78s both;
+    }
   </style>
 </head>
 
 <body>
+  <section class="slide on" id="slide-0">
       <div class="canvas">
         <div class="grid-lines"></div>
         <div class="rings"></div>
@@ -310,8 +374,32 @@
     *Grade C — QEMU-relative timings · research &amp; simulation prototype, not a certified safety or medical device ·
     QNX is a descriptor only
   </div>
+  <div class="prog"><i id="bar-0"></i></div>
   <div class="hazard-stripe"></div>
   </div>
+  </section>
+  <script>
+    window.D = [5];
+    window.S = [...document.querySelectorAll('.slide')];
+    window.B = [document.getElementById('bar-0')];
+    window.V = [];
+    window.go = function (i) {
+      window.S.forEach((el, idx) => el.classList.toggle('on', idx === i));
+    };
+    const params = new URLSearchParams(location.search);
+    if (params.get('autoplay') !== '0') {
+      const start = performance.now();
+      function step(now) {
+        const lt = Math.min((now - start) / 1000, window.D[0]);
+        window.B[0].style.width = (lt / window.D[0] * 100) + '%';
+        if (lt < window.D[0]) requestAnimationFrame(step);
+      }
+      window.go(0);
+      requestAnimationFrame(step);
+    } else {
+      window.go(0);
+    }
+  </script>
 </body>
 
 </html>
