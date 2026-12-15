@@ -23,11 +23,11 @@ option(AEGIS_WITH_AGENT_RUNTIME "Link qnx-agent-runtime (agentd/agent-gwd/actuar
 option(AEGIS_FETCH_DEPS "Fetch missing dependencies from GitHub via FetchContent when deps/ is absent" ON)
 
 set(AEGIS_LADECIDE_GIT_REPOSITORY "https://github.com/KhyatiNinad/qnx-decision-inference.git" CACHE STRING "Git URL for qnx-decision-inference")
-set(AEGIS_LADECIDE_GIT_TAG "4ce3870515081e8010efa5ddae942fa58d7a17be" CACHE STRING "Pinned commit SHA for qnx-decision-inference")
+set(AEGIS_LADECIDE_GIT_TAG "966cea5310e1de0b71f6be673c05c8cbe15c46b1" CACHE STRING "Pinned commit SHA for qnx-decision-inference")
 set(AEGIS_VLM_GIT_REPOSITORY "https://github.com/KhyatiNinad/qnx-vlm-pipeline.git" CACHE STRING "Git URL for qnx-vlm-pipeline")
 set(AEGIS_VLM_GIT_TAG "3984b73d20d8c614742fd85e61da304c0b1780da" CACHE STRING "Pinned commit SHA for qnx-vlm-pipeline")
 set(AEGIS_AGENT_RUNTIME_GIT_REPOSITORY "https://github.com/KhyatiNinad/qnx-agent-runtime.git" CACHE STRING "Git URL for qnx-agent-runtime")
-set(AEGIS_AGENT_RUNTIME_GIT_TAG "83811cb88a07224301e30f43dbc8966f46add92a" CACHE STRING "Pinned commit SHA for qnx-agent-runtime")
+set(AEGIS_AGENT_RUNTIME_GIT_TAG "adbc27e367d952d703c5d8159efbe51549a00b95" CACHE STRING "Pinned commit SHA for qnx-agent-runtime")
 
 # Pure C11 deterministic safety core (shared by live Tier 0 and Counterfactual Replay)
 add_library(aegis_core STATIC
